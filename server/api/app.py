@@ -91,10 +91,23 @@ def geocode():
 def find_connections():
     from_stop = request.args.get("fromStop")
     to_stop = request.args.get("toStop")
-    if not from_stop or not to_stop:
-        return jsonify({"error": "fromStop and toStop are required"})
 
-    params = {"fromPlace": "jmk_"+ from_stop, "toPlace": "jmk_"+ to_stop}
+    from_loc = request.args.get("fromLocation")
+    to_loc = request.args.get("toLocation")
+    if (not from_stop and not from_loc) or (not to_stop and not to_loc):
+        return jsonify({"error": "from and to fields are required (either by `[from/to]Stop` or by `[from/to]Location`)"})
+
+    if not from_stop:
+        from_str = from_loc
+    else:
+        from_str = "jmk_"+from_stop
+
+    if not to_stop:
+        to_str = to_loc
+    else:
+        to_str = "jmk_"+to_stop
+
+    params = {"fromPlace": from_str, "toPlace": to_str}
     if time := request.args.get("time"):
         params["time"] = time  # ISO-8601; MOTIS defaults to now if omitted
     if request.args.get("arriveBy") == "true":
