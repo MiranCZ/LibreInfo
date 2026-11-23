@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,7 @@ import io.github.mirancz.libreinfo.parsing.types.RouteStop
 import io.github.mirancz.libreinfo.parsing.types.Time
 import io.github.mirancz.libreinfo.parsing.types.TimeMark
 import io.github.mirancz.libreinfo.model.Trip
+import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.parsing.types.VehicleInfo
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AsyncContent
@@ -106,7 +110,18 @@ fun TripDetailScreen(state: NavState, vehicleId: Int?, stopId: Short, tripId: In
     }
 
 
-    ScreenScaffold(stringResource(R.string.trip), onBack = state.onBack) {
+    ScreenScaffold(stringResource(R.string.trip), onBack = state.onBack, actions = {
+        if (vehicleId != -1) {
+            IconButton(onClick = { state.onNavigate(NavRoute.VehicleMap(SelectedRoute(vehicleId, null, null, null, null, null, null))) }) {
+                Icon(
+                    painter = painterResource(R.drawable.map_regular_full),
+                    contentDescription = "open map",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+    }) {
         AsyncContent(loadResult, loading = { TripDetailShimmer() }) { res ->
             val storage = res.first
             var data by remember { mutableStateOf(res.second) }
