@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,21 +56,26 @@ import kotlin.random.Random
 
 @Composable
 fun EventsScreen(state: NavState) {
+    val context = LocalContext.current
+
+    val events = rememberLoad(cacheFor = 10.minutes) {
+        val storage = AppContainer.storageProvider.getInstance()
+        RequestHelper.getEvents(context).events.map { it.map(storage) }
+    }
+
     ScreenScaffold(stringResource(R.string.events), onBack = state.onBack) {
-        val context = LocalContext.current
-
-        val events = rememberLoad(cacheFor = 10.minutes) {
-            val storage = AppContainer.storageProvider.getInstance()
-            RequestHelper.getEvents(context).events.map { it.map(storage) }
-        }
-
-        AsyncContent(events, loading = { EventListShimmer() }) { eventList ->
-            if (eventList.isEmpty()) {
-                NothingHere()
-            } else {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    for (event in eventList) {
-                        Event(event)
+        PullToRefreshBox(events.isRefreshing, events.refresh) {
+            AsyncContent(events, modifier = Modifier.fillMaxSize(), loading = { EventListShimmer() }) { eventList ->
+                if (eventList.isEmpty()) {
+                    // to make pull-refresh work
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        NothingHere()
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        for (event in eventList) {
+                            Event(event)
+                        }
                     }
                 }
             }
