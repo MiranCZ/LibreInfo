@@ -3,6 +3,8 @@ package io.github.mirancz.libreinfo.activity
 import android.content.Context
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import io.github.mirancz.libreinfo.activity.connection.ConnectionUi
+import io.github.mirancz.libreinfo.activity.connection.buildConnectionUi
 import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
 import io.github.mirancz.libreinfo.parsing.types.DateTime
 import io.github.mirancz.libreinfo.util.load.toAppException
@@ -17,8 +19,8 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 internal class ConnectionPagingSource(
     private val context: Context,
-    private val fromStopId: Short,
-    private val toStopId: Short,
+    private val fromStop: SearchOption,
+    private val toStop: SearchOption,
     private val time: String,
     private val isArrival: Boolean,
 ) : PagingSource<String, ConnectionUi>() {
@@ -36,14 +38,17 @@ internal class ConnectionPagingSource(
 
     private suspend fun loadPage(cursor: String?): LoadResult.Page<String, ConnectionUi> {
         val storage = AppContainer.storageProvider.getInstance()
-        val fromStop = storage.stopStorage.getStop(fromStopId)
-        val toStop = storage.stopStorage.getStop(toStopId)
 
         val response = RequestHelper.findConnections(context, fromStop, toStop, time, isArrival, cursor)
         val now = DateTime.now()
 
         val connections = response.connections.mapIndexed { index, dto ->
-            buildConnectionUi(dto.map(storage), storage, now, isClosest = index == response.closestIndex)
+            buildConnectionUi(
+                dto.map(storage),
+                storage,
+                now,
+                isClosest = index == response.closestIndex
+            )
         }
 
         return LoadResult.Page(

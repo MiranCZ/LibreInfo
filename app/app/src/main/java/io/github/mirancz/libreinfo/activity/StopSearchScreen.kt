@@ -3,6 +3,7 @@ package io.github.mirancz.libreinfo.activity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -108,13 +109,13 @@ data class SearchKinds(val stops: Boolean, val locations: Boolean, val pois: Boo
 }
 
 @Composable
-inline fun <reified T : SearchOption> SearchScreen(state: NavState, prefetchDelays: Boolean = false, noinline onPick: (T) -> Unit) {
-    SearchScreen(state, SearchKinds.of(T::class.java), prefetchDelays) { onPick(it as T) }
+inline fun <reified T : SearchOption> SearchScreen(state: NavState, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, noinline onPick: (T) -> Unit) {
+    SearchScreen(state, SearchKinds.of(T::class.java), prefetchDelays, allowDistanceSort) { onPick(it as T) }
 }
 
 @PublishedApi
 @Composable
-internal fun SearchScreen(state: NavState, kinds: SearchKinds, prefetchDelays: Boolean = false, onPick: (SearchOption) -> Unit) {
+internal fun SearchScreen(state: NavState, kinds: SearchKinds, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, onPick: (SearchOption) -> Unit) {
     val context = LocalContext.current
     if (prefetchDelays) {
         LaunchedEffect(Unit) {
@@ -150,19 +151,22 @@ internal fun SearchScreen(state: NavState, kinds: SearchKinds, prefetchDelays: B
             }
         }
     }) {
-        SearchableList(kinds, onPick = onPick)
+        SearchableList(kinds, onPick = onPick, allowDistanceSort)
     }
 }
 
 
 @Composable
 fun SearchableList(
-    kinds: SearchKinds, onPick: (SearchOption) -> Unit
-    ,vm: SearchViewModel = viewModel()) {
+    kinds: SearchKinds,
+    onPick: (SearchOption) -> Unit,
+    allowDistanceSort: Boolean,
+    vm: SearchViewModel = viewModel()
+) {
     val context = LocalContext.current
 
     val dataResult = rememberLoad {
-        val location = if (LocationSettingsScreen.shouldSortByDistance()) {
+        val location = if (LocationSettingsScreen.shouldSortByDistance() && allowDistanceSort) {
             LocationProviderFactory.create(context).getLastKnownLocation()
         } else null
 
@@ -264,21 +268,41 @@ fun StopList(
             Modifier.padding(top = 8.dp),
             state = listState
         ) {
+            if (query.isEmpty() && location != null && kinds.locations) {
+                item {
+                    SearchEntry({  onPick(SearchOption.UserLocation(
+                        Location(location.latitude, location.longitude)
+                    )) }, stringResource(R.string.my_location), "±${location.accuracy.toInt()} m") {
+                        Icon(
+                            painter = painterResource(R.drawable.outline_my_location),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Divider()
+                }
+
+                location.accuracy
+            }
+
             items(
                 filteredItems,
                 key = { it.id }
             ) { item ->
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clickable(null, ripple(), onClick = {
-                            onPick(SearchOption.PickedStop(item))
-                        })
-                        .padding(17.dp)
-                        .fillMaxWidth()
-                ) {
+                val trailingText = location?.let{
+                    val distance = ceil(item.location.toAndroidLoc().distanceTo(location)).toInt()
 
+                    if (distance < 1_000) {
+                        "$distance m"
+                    } else {
+                        "%.1f km".format(distance.toDouble() / 1000.0)
+                    }
+                }
+
+                SearchEntry({  onPick(SearchOption.PickedStop(item)) }, item.name, trailingText) {
                     if (item.isFavourite()) {
                         Icon(
                             painter = painterResource(R.drawable.heart_solid),
@@ -294,30 +318,6 @@ fun StopList(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
-
-                    Text(
-                        text = item.name,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = 20.dp).weight(1f)
-                    )
-
-                    if (location != null) {
-                        val distance = ceil(item.location.toAndroidLoc().distanceTo(location)).toInt()
-
-                        val text = if (distance < 1_000) {
-                            "$distance m"
-                        } else {
-                            "%.1f km".format(distance.toDouble()/1000.0)
-                        }
-
-                        Text(
-                            text = text,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
                 Divider()
             }
@@ -331,6 +331,43 @@ fun StopList(
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             forceRecompose += 1
+        }
+    }
+}
+
+@Composable
+private fun SearchEntry(
+    onPick: () -> Unit,
+    text: String,
+    trailingText: String?,
+    icon: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clickable(null, ripple(), onClick = onPick)
+            .padding(17.dp)
+            .fillMaxWidth()
+    ) {
+
+        icon()
+
+        Text(
+            text = text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .padding(start = 20.dp)
+                .weight(1f)
+        )
+
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

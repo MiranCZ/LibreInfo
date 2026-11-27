@@ -97,6 +97,8 @@ fun LocationSettingsScreen(state: NavState) {
     ScreenScaffold(stringResource(R.string.location), onBack = state.onBack) {
 
         Column {
+            println("SETTING UP A COLUMN $locationEnabled")
+
             if (!locationEnabled) {
                 AllowLocationCard(
                     R.string.allow_location_text,
@@ -112,13 +114,7 @@ fun LocationSettingsScreen(state: NavState) {
             }
 
 
-            if (!locationEnabled) {
-                Box(Modifier.consumeClicks().alpha(0.5f)) {
-                    SettingsCard()
-                }
-            } else {
-                SettingsCard()
-            }
+            SettingsCard(locationEnabled)
         }
     }
 }
@@ -151,9 +147,9 @@ private fun AllowLocationCard(
 }
 
 @Composable
-private fun SettingsCard() {
+private fun SettingsCard(enabled: Boolean) {
     Row {
-        SettingSwitch(stringResource(R.string.sort_stops_by_distance), AppSettings.Location::distanceSort)
+        SettingSwitch(stringResource(R.string.sort_stops_by_distance), AppSettings.Location::distanceSort, enabled)
         Divider()
     }
 }

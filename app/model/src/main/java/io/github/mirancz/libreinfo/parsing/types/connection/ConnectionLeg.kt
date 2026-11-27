@@ -6,8 +6,8 @@ import io.github.mirancz.libreinfo.model.Stop
 data class ConnectionLeg(
     val departure: DateTime,
     val arrival: DateTime,
-    val fromStop: Stop,
-    val toStop: Stop,
+    val fromStop: Stop?,
+    val toStop: Stop?,
     val duration: Int,
     val mode: String,
     val geometry: String,

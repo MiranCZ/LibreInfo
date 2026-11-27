@@ -64,6 +64,8 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.mirancz.libreinfo.BuildConfig
 import io.github.mirancz.libreinfo.R
 import io.github.mirancz.libreinfo.activity.attribution.AttributionScreen
+import io.github.mirancz.libreinfo.activity.connection.ConnectionSearchScreen
+import io.github.mirancz.libreinfo.activity.connection.ConnectionsResultScreen
 import io.github.mirancz.libreinfo.activity.devtest.DeparturePerformanceActivity
 import io.github.mirancz.libreinfo.activity.devtest.LineListScreen
 import io.github.mirancz.libreinfo.activity.settings.departure.DeparturesThemingSettingsScreen
@@ -110,14 +112,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun HomeScreen(onNavigate: (NavRoute) -> Unit) {
-//    SelectedRoute(
-//                vehicleId = vehicle.id,
-//                serviceId = serviceId,
-//                lineId = vehicle.line.id,
-//                routeId = vehicle.routeId,
-//                color = vehicle.line.backgroundColorStr(),
-//            )
-
     NavigationScreenScaffold(
         title = stringResource(R.string.app_name),
         onBack = null,
@@ -132,7 +126,7 @@ fun HomeScreen(onNavigate: (NavRoute) -> Unit) {
             R.string.vehicle_map,
             true
         ) { onNavigate(NavRoute.VehicleMap()) }
-        NavigationItem(R.drawable.map_regular_full, R.string.connection_search, true) {
+        NavigationItem(R.drawable.route, R.string.connection_search, true) {
             onNavigate(
                 NavRoute.ConnectionSearch
             )
@@ -287,7 +281,7 @@ fun AppNavHost() {
                 entry<NavRoute.StopPicker> { route ->
                     val state = stateFor(route)
 
-                    SearchScreen(state, route.kinds) { picked ->
+                    SearchScreen(state, route.kinds, allowDistanceSort = route.allowDistanceSort) { picked ->
                         results.send(route.resultKey, picked)
                         state.onBack()
                     }

@@ -2,6 +2,7 @@ package io.github.mirancz.libreinfo.nav
 
 import androidx.navigation3.runtime.NavKey
 import io.github.mirancz.libreinfo.activity.SearchKinds
+import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.activity.SelectedRoute
 import io.github.mirancz.libreinfo.parsing.types.Diversion
 import io.github.mirancz.libreinfo.parsing.types.NewsEntry
@@ -43,7 +44,7 @@ sealed interface NavRoute : NavKey {
      * an **exit** animation is played when a stop is selected
      */
     @Serializable
-    data class StopPicker(val resultKey: String, val kinds: SearchKinds) : NavRoute
+    data class StopPicker(val resultKey: String, val kinds: SearchKinds, val allowDistanceSort: Boolean = true,) : NavRoute
 
     @Serializable
     data class VehicleMap(val vehicle: SelectedRoute? = null) : NavRoute
@@ -52,7 +53,7 @@ sealed interface NavRoute : NavKey {
     data object ConnectionSearch : NavRoute
 
     @Serializable
-    data class ConnectionResults(val fromId: Short, val toId: Short, val time: String, val isArrival: Boolean) : NavRoute
+    data class ConnectionResults(val fromId: SearchOption, val toId: SearchOption, val time: String, val isArrival: Boolean) : NavRoute
 
 
     @Serializable

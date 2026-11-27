@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import io.github.mirancz.libreinfo.BuildConfig
+import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.exception.AppError
 import io.github.mirancz.libreinfo.exception.RequestException
 import io.github.mirancz.libreinfo.parsing.types.dto.ReleaseInfoResponse
@@ -124,17 +125,29 @@ object RequestHelper {
     @Throws(RequestException::class)
     fun findConnections(
         context: Context,
-        fromStop: Stop,
-        toStop: Stop,
+        fromStop: SearchOption,
+        toStop: SearchOption,
         time: String?,
         isArrival: Boolean,
         cursor: String? = null
     ): ConnectionsResponse {
         val cursorParam = cursor?.let { "&pageCursor=${Uri.encode(it)}" } ?: ""
 
+        val fromStr = when (fromStop) {
+            is SearchOption.PickedStop -> "fromStop=${fromStop.stop.getParentStationStr()}"
+            is SearchOption.UserLocation -> "fromLocation=${fromStop.location.latitude},${fromStop.location.longitude}"
+            is SearchOption.POI -> "fromLocation=${fromStop.location.latitude},${fromStop.location.longitude}"
+        }
+
+        val toStr = when (toStop) {
+            is SearchOption.PickedStop -> "toStop=${toStop.stop.getParentStationStr()}"
+            is SearchOption.UserLocation -> "toLocation=${toStop.location.latitude},${toStop.location.longitude}"
+            is SearchOption.POI -> "toLocation=${toStop.location.latitude},${toStop.location.longitude}"
+        }
+
         return makeOwnRequest(
             context,
-            "findConnections?fromStop=${fromStop.getParentStationStr()}&toStop=${toStop.getParentStationStr()}&time=$time&arriveBy=$isArrival$cursorParam"
+            "findConnections?$fromStr&$toStr&time=$time&arriveBy=$isArrival$cursorParam"
         )
     }
 
@@ -217,6 +230,9 @@ object RequestHelper {
         endpoint: Endpoint,
         deserializer: DeserializationStrategy<T>
     ): T {
+
+        println("REQUESTING $endpoint")
+
         try {
             readUrl(context, endpoint).use { stream ->
                 val output = String(IOUtil.readAllBytes(stream), StandardCharsets.UTF_8)

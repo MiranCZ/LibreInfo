@@ -1,4 +1,4 @@
-package io.github.mirancz.libreinfo.activity
+package io.github.mirancz.libreinfo.activity.connection
 
 import android.content.Context
 import androidx.compose.foundation.clickable
@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -48,12 +49,15 @@ import com.valentinilk.shimmer.Shimmer
 import io.github.mirancz.libreinfo.util.load.toAppError
 import io.github.mirancz.libreinfo.util.load.toLoadState
 import io.github.mirancz.libreinfo.R
+import io.github.mirancz.libreinfo.activity.ConnectionPagingSource
+import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AsyncContent
 import io.github.mirancz.libreinfo.ui.components.LineIcon
 import io.github.mirancz.libreinfo.ui.components.Container
+import io.github.mirancz.libreinfo.ui.components.Divider
 import io.github.mirancz.libreinfo.ui.components.ErrorWidget
 import io.github.mirancz.libreinfo.ui.components.NothingHere
 import io.github.mirancz.libreinfo.ui.components.ShimmerBox
@@ -64,8 +68,8 @@ import androidx.paging.LoadState as PagingLoadState
 
 internal class ConnectionResultsViewModel(
     application: Context,
-    fromStopId: Short,
-    toStopId: Short,
+    fromStopId: SearchOption,
+    toStopId: SearchOption,
     departureTime: String,
     isArrival: Boolean,
 ) : ViewModel() {
@@ -75,11 +79,11 @@ internal class ConnectionResultsViewModel(
 }
 
 @Composable
-fun ConnectionsResultScreen(state: NavState, fromStopId: Short, toStopId: Short, departureTime: String, isArrival: Boolean) {
+fun ConnectionsResultScreen(state: NavState, fromStop: SearchOption, toStop: SearchOption, departureTime: String, isArrival: Boolean) {
     val context = LocalContext.current
 
     val vm = viewModel {
-        ConnectionResultsViewModel(context, fromStopId, toStopId, departureTime, isArrival)
+        ConnectionResultsViewModel(context, fromStop, toStop, departureTime, isArrival)
     }
     val connections = vm.connections.collectAsLazyPagingItems()
 
@@ -175,40 +179,36 @@ private fun ConnectionCard(state: NavState, connection: ConnectionUi) {
 
 @Composable
 private fun ConnectionHeader(connection: ConnectionUi) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Column {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.Top) {
 
-        val countdown = if (connection.countdownMin < 0) {
-            stringResource(R.string.connection_before, formatMinutes(-connection.countdownMin))
-        } else if (connection.countdownMin == 0) {
-            stringResource(R.string.connection_now)
-        } else {
-            stringResource(R.string.connection_in, formatMinutes(connection.countdownMin))
-        }
-        Text(
-            countdown,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(connection.depTime, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    " - ",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(connection.arrTime, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            val countdown = if (connection.countdownMin < 0) {
+                stringResource(R.string.connection_before, formatMinutes(-connection.countdownMin))
+            } else if (connection.countdownMin == 0) {
+                stringResource(R.string.connection_now)
+            } else {
+                stringResource(R.string.connection_in, formatMinutes(connection.countdownMin))
             }
+
+            Text(
+                countdown,
+                fontWeight = if (connection.countdownMin < 0) FontWeight.Normal else FontWeight.Bold,
+                fontSize = 16.sp
+            )
+
+            Spacer(Modifier.weight(1f))
+
             Text(
                 formatMinutes(connection.durationMin),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 16.sp
             )
+
         }
+
+        Spacer(Modifier.height(4.dp))
+
+        Divider()
     }
 }
 
@@ -223,29 +223,30 @@ private fun VehicleLeg(state: NavState, leg: VehicleLegUi) {
 
     Column(Modifier.clickable(onClick = openTripDetail)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(line = leg.alias, padding = 0.dp)
+            LineIcon(line = leg.alias, padding = 0.dp, scale = 0.85f)
 
             Text(
                 leg.headsign,
-                fontSize = 18.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Black,
                 modifier = Modifier.padding(start = 6.dp)
             )
         }
 
-        TimelineRow(lineColor, bg, Dot.FILLED, connectTop = false, connectBottom = true) {
+
+        // FIXME hardcoded size but whatever
+        @Composable
+        fun lineIconSize(scale: Float = 1f): Dp =
+            with(LocalDensity.current) { 31.sp.toDp() * scale }
+
+        val lineX = lineIconSize(0.85f) / 2
+
+        TimelineRow(lineColor, bg, Dot.FILLED, lineX, connectTop = true, connectBottom = true) {
             StopText(leg.boardTime, leg.boardStop)
         }
-        TimelineRow(lineColor, bg, Dot.NONE, connectTop = true, connectBottom = true) {
-            Text(
-                stringResource(R.string.connection_stops, leg.stopCount),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
-            )
-        }
-        TimelineRow(lineColor, bg, Dot.HOLLOW, connectTop = true, connectBottom = false) {
+        TimelineRow(lineColor, bg, Dot.HOLLOW, lineX, connectTop = true, connectBottom = false) {
             StopText(leg.alightTime, leg.alightStop)
         }
     }
@@ -298,6 +299,7 @@ private fun TimelineRow(
     connectorColor: Color,
     bg: Color,
     dot: Dot,
+    centerX: Dp,
     connectTop: Boolean,
     connectBottom: Boolean,
     content: @Composable RowScope.() -> Unit,
@@ -306,7 +308,7 @@ private fun TimelineRow(
         Modifier
             .fillMaxWidth()
             .drawBehind {
-                val cx = 12.dp.toPx()
+                val cx = centerX.toPx()
                 val cy = size.height / 2
                 val stroke = 3.dp.toPx()
                 if (connectTop) {

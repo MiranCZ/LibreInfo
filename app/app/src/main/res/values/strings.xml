@@ -126,4 +126,5 @@
     <string name="storage_data">Jízdní řády</string>
     <string name="storage_autoupdate">Automatické aktualizace</string>
     <string name="storage_other">Ostatní</string>
+    <string name="my_location">Moje poloha</string>
 </resources>

@@ -12,8 +12,8 @@ import kotlinx.serialization.Serializable
 data class ConnectionLegDTO(
     val departure: @Serializable(IsoDateTimeSerializer::class) DateTime,
     val arrival: @Serializable(IsoDateTimeSerializer::class) DateTime,
-    val fromId: Int,
-    val toId: Int,
+    val fromId: Int?,
+    val toId: Int?,
     val tripId: Int?,
     val duration: Int,
     val mode: String,

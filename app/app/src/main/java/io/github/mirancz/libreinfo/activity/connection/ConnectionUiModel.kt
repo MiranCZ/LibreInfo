@@ -1,4 +1,4 @@
-package io.github.mirancz.libreinfo.activity
+package io.github.mirancz.libreinfo.activity.connection
 
 import io.github.mirancz.libreinfo.model.LineAlias
 import io.github.mirancz.libreinfo.parsing.getRouteStops
@@ -22,7 +22,6 @@ internal data class WalkLegUi(
 internal data class VehicleLegUi(
     val alias: LineAlias,
     val headsign: String,
-    val stopCount: Int,
     val boardTime: String,
     val boardStop: String,
     val alightTime: String,
@@ -77,16 +76,19 @@ private fun buildLeg(part: ConnectionLeg, index: Int, parts: List<ConnectionLeg>
         val lineId = storage.apiStorage.getLineIdAndRoute(tripId).left
         val alias = storage.lineStorage.getAlias(lineId)
         val trip = storage.tripStorage.trips[tripId]
+
+        val fromStop = part.fromStop!!
+        val toStop = part.toStop!!
+
         return VehicleLegUi(
             alias = alias,
             headsign = trip.headsign,
-            stopCount = computeStopCount(trip, storage, part.fromStop.id.toInt(), part.toStop.id.toInt()),
             boardTime = part.departure.toTimeString(),
-            boardStop = part.fromStop.name,
+            boardStop = fromStop.name,
             alightTime = part.arrival.toTimeString(),
-            alightStop = part.toStop.name,
+            alightStop = toStop.name,
             tripId = tripId,
-            boardStopInternalId = part.fromStop.id.toInt(),
+            boardStopInternalId = fromStop.id.toInt(),
         )
     }
 

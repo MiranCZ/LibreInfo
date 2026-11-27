@@ -1,4 +1,4 @@
-package io.github.mirancz.libreinfo.activity
+package io.github.mirancz.libreinfo.activity.connection
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -54,10 +54,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mirancz.libreinfo.R
+import io.github.mirancz.libreinfo.activity.SearchKinds
+import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.nav.NavResultEffect
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
-import io.github.mirancz.libreinfo.model.Stop
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AppButton
 import io.github.mirancz.libreinfo.ui.components.AppTextField
@@ -75,8 +76,8 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 class ConnectionViewModel : ViewModel() {
-    var fromStop by mutableStateOf<Stop?>(null)
-    var toStop by mutableStateOf<Stop?>(null)
+    var from by mutableStateOf<SearchOption?>(null)
+    var to by mutableStateOf<SearchOption?>(null)
     var departureDateTime: LocalDateTime? by mutableStateOf(null)
     var isArrival: Boolean by mutableStateOf(false)
 }
@@ -94,8 +95,8 @@ fun ConnectionSearchScreen(state: NavState) {
     var showTimePicker by remember { mutableStateOf(false) }
 
 
-    NavResultEffect<SearchOption.PickedStop>(FROM_STOP_KEY) { vm.fromStop = it.stop }
-    NavResultEffect<SearchOption.PickedStop>(TO_STOP_KEY) { vm.toStop = it.stop }
+    NavResultEffect<SearchOption>(FROM_STOP_KEY) { vm.from = it }
+    NavResultEffect<SearchOption.PickedStop>(TO_STOP_KEY) { vm.to = it }
 
     ScreenScaffold(stringResource(R.string.connection_search), onBack = state.onBack) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -221,7 +222,10 @@ private fun dateLabel(date: LocalDate): String {
 
 @Composable
 private fun SearchButton(state: NavState, vm: ConnectionViewModel) {
-    val validStops = vm.fromStop != null && vm.toStop != null && vm.fromStop != vm.toStop
+    val from = vm.from
+    val to = vm.to
+
+    val validStops = from != null && to != null && from != to
 
     AppButton(
         onClick = {
@@ -245,28 +249,29 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
         Box {
             Column(Modifier.fillMaxWidth()) {
                 StopField(
-                    stop = vm.fromStop,
+                    item = vm.from,
                     placeholder = stringResource(R.string.from),
                     pos = StopFieldPos.Top,
                     onClick = {
                         state.onNavigate(
                             NavRoute.StopPicker(
                                 FROM_STOP_KEY,
-                                SearchKinds.of(SearchOption.PickedStop::class.java)
+                                SearchKinds(stops = true, locations = true, pois = false)
                             )
                         )
                     }
                 )
                 Divider()
                 StopField(
-                    stop = vm.toStop,
+                    item = vm.to,
                     placeholder = stringResource(R.string.to),
                     pos = StopFieldPos.Bottom,
                     onClick = {
                         state.onNavigate(
                             NavRoute.StopPicker(
                                 TO_STOP_KEY,
-                                SearchKinds.of(SearchOption.PickedStop::class.java)
+                                SearchKinds.Companion.of(SearchOption.PickedStop::class.java),
+                                false
                             )
                         )
                     }
@@ -282,9 +287,9 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
             IconButton(
                 onClick = {
                     rotation += 180f
-                    val from = vm.fromStop
-                    vm.fromStop = vm.toStop
-                    vm.toStop = from
+                    val from = vm.from
+                    vm.from = vm.to
+                    vm.to = from
                 },
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -305,21 +310,36 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
     }
 }
 
+
+
 @Composable
 private fun StopField(
-    stop: Stop?,
+    item: SearchOption?,
     placeholder: String,
     pos: StopFieldPos,
     onClick: () -> Unit
 ) {
+    val text = when (item) {
+        is SearchOption.PickedStop -> item.stop.name
+        is SearchOption.UserLocation -> stringResource(R.string.my_location)
+        is SearchOption.POI -> TODO()
+        else -> ""
+    }
+
+    val icon = when (item) {
+        is SearchOption.PickedStop -> R.drawable.stop
+        is SearchOption.UserLocation -> R.drawable.outline_my_location
+        else -> R.drawable.stop
+    }
+
     Box {
         AppTextField(
-            value = stop?.name ?: "",
+            value = text,
             placeHolder = placeholder,
             readOnly = true,
             leadingIcon = {
                 Icon(
-                    painter = painterResource(R.drawable.stop),
+                    painter = painterResource(icon),
                     contentDescription = null,
                     modifier = Modifier
                         .size(20.dp),
@@ -509,12 +529,9 @@ private fun <T> WheelPicker(
 
 }
 
-/**
- * @return if stops are selected.. FIXME this is stupid but whatever
- */
 private fun onSearch(state: NavState, vm: ConnectionViewModel) {
-    val from = vm.fromStop
-    val to = vm.toStop
+    val from = vm.from
+    val to = vm.to
 
     if (from == null || to == null) return
 
@@ -526,8 +543,7 @@ private fun onSearch(state: NavState, vm: ConnectionViewModel) {
         .truncatedTo(ChronoUnit.SECONDS)
         .toString()
 
-
-    state.onNavigate(NavRoute.ConnectionResults(from.id, to.id, time, vm.isArrival))
+    state.onNavigate(NavRoute.ConnectionResults(from, to, time, vm.isArrival))
 }
 
 

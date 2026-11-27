@@ -21,7 +21,7 @@ import io.github.mirancz.libreinfo.R
 import kotlin.reflect.KMutableProperty0
 
 @Composable
-fun SettingSwitch(label: String, state: KMutableProperty0<Boolean>, enabled: Boolean = false, onChange: (Boolean)->Unit = {}) {
+fun SettingSwitch(label: String, state: KMutableProperty0<Boolean>, enabled: Boolean = true, onChange: (Boolean)->Unit = {}) {
     var checked by remember { mutableStateOf(state.get()) }
 
     Row(
