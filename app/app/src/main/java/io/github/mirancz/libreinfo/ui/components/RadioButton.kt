@@ -1,21 +1,19 @@
 package io.github.mirancz.libreinfo.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement.Absolute.spacedBy
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -27,18 +25,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @Composable
-fun RadioButtonHorizontalSelection(modifier: Modifier = Modifier, initialValueIndex: Int = 0, options: List<String>, onSelected: (Int) -> Unit) {
+fun RadioButtonHorizontalSelection(
+    modifier: Modifier = Modifier,
+    initialValueIndex: Int = 0,
+    options: List<String>,
+    onSelected: (Int) -> Unit
+) {
     var selected by remember { mutableIntStateOf(initialValueIndex) }
 
-    onSelected(initialValueIndex)
+    LaunchedEffect(Unit) {
+        onSelected(initialValueIndex)
+    }
 
-    Row(modifier.selectableGroup(), horizontalArrangement = spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.selectableGroup(),
+        horizontalArrangement = spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         for ((i, e) in options.withIndex()) {
             SelectableOption(e, selected == i, onClick = {
                 selected = i
+                onSelected(selected)
             }, Modifier.weight(1f))
         }
     }
@@ -46,22 +55,37 @@ fun RadioButtonHorizontalSelection(modifier: Modifier = Modifier, initialValueIn
 }
 
 @Composable
-private fun SelectableOption(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SelectableOption(
+    text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) scheme.primary else scheme.surfaceVariant,
+        animationSpec = spring(),
+        label = "containerColor"
+    )
+
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+        animationSpec = spring(),
+        label = "contentColor"
+    )
+
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.RadioButton
+                selected = selected, onClick = onClick, role = Role.RadioButton
             ),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceVariant,
+        color = containerColor,
+        contentColor = contentColor
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
     }
