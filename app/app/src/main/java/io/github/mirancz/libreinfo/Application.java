@@ -12,11 +12,10 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.mirancz.libreinfo.exception.AppException;
 import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer;
+import io.github.mirancz.libreinfo.settings.Preferences;
 import io.github.mirancz.libreinfo.util.AppLog;
 import io.github.mirancz.libreinfo.parsing.storage.manager.StorageManager;
 import io.github.mirancz.libreinfo.util.AppUpdater;
-import io.github.mirancz.libreinfo.util.FavouriteStops;
-import io.github.mirancz.libreinfo.util.Settings;
 
 public class Application extends android.app.Application {
 
@@ -24,8 +23,7 @@ public class Application extends android.app.Application {
     public void onCreate() {
         super.onCreate();
 
-        Settings.init(this);
-        FavouriteStops.init(this);
+        Preferences.init(this);
 
         setupWorkers();
 

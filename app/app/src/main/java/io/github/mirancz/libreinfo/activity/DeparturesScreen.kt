@@ -39,7 +39,7 @@ import io.github.mirancz.libreinfo.ui.components.StopViewModel
 import io.github.mirancz.libreinfo.ui.components.onDepartureClick
 import io.github.mirancz.libreinfo.ui.components.rememberActivityShimmer
 import io.github.mirancz.libreinfo.ui.showError
-import io.github.mirancz.libreinfo.util.AppSettings
+import io.github.mirancz.libreinfo.settings.AppSettings
 import io.github.mirancz.libreinfo.util.LocalDeparturesSettings
 import io.github.mirancz.libreinfo.util.load.rememberLoad
 import kotlinx.coroutines.Dispatchers

@@ -15,7 +15,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mirancz.libreinfo.R
 import io.github.mirancz.libreinfo.model.Stop
 import io.github.mirancz.libreinfo.ui.theme.extendedColors
-import io.github.mirancz.libreinfo.util.FavouriteStops
+import io.github.mirancz.libreinfo.settings.FavouriteStops
+import io.github.mirancz.libreinfo.settings.Preferences
 
 class StopViewModel : ViewModel() {
     private val _liked = mutableStateOf(false)
@@ -55,7 +56,7 @@ fun FavouriteStopAction(stopId: Int) {
 
     IconButton(onClick = {
         vm.toggleLiked()
-        FavouriteStops.setFavourite(stopId, liked)
+        Preferences.favouriteStops.setFavourite(stopId, liked)
     }) {
         if (liked) {
             Icon(

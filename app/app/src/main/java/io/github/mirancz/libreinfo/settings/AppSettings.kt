@@ -1,4 +1,4 @@
-package io.github.mirancz.libreinfo.util
+package io.github.mirancz.libreinfo.settings
 
 import io.github.mirancz.libreinfo.activity.settings.DelayRenderType
 import io.github.mirancz.libreinfo.activity.settings.DepartureSource
@@ -56,7 +56,7 @@ object AppSettings {
             block()
         } finally {
             batchDepth--
-            Settings.get().flush()
+            Preferences.settings.get().flush()
         }
     }
 }
@@ -68,10 +68,10 @@ private class Pref<T>(
     private val read: (PreferencesHolder) -> T,
     private val write: (PreferencesHolder, T) -> Unit,
 ) : ReadWriteProperty<Any?, T> {
-    override fun getValue(thisRef: Any?, property: KProperty<*>): T = read(Settings.get())
+    override fun getValue(thisRef: Any?, property: KProperty<*>): T = read(Preferences.settings.get())
 
     override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
-        val holder = Settings.get()
+        val holder = Preferences.settings.get()
         write(holder, value)
         if (batchDepth == 0) holder.flush()
     }

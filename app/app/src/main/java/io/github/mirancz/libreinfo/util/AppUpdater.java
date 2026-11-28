@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.mirancz.libreinfo.AppUpdateWorker;
 import io.github.mirancz.libreinfo.BuildConfig;
+import io.github.mirancz.libreinfo.settings.AppSettings;
 
 public class AppUpdater {
 

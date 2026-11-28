@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.mirancz.libreinfo.activity.settings.DelayRenderType
+import io.github.mirancz.libreinfo.settings.AppSettings
 
 data class DeparturesSettings(
     val delayRender: DelayRenderType = DelayRenderType.DEFAULT,

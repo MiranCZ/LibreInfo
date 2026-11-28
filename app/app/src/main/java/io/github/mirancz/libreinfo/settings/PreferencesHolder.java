@@ -1,4 +1,4 @@
-package io.github.mirancz.libreinfo.util;
+package io.github.mirancz.libreinfo.settings;
 
 import android.content.SharedPreferences;
 

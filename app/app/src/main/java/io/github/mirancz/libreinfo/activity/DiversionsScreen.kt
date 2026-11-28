@@ -74,7 +74,7 @@ import io.github.mirancz.libreinfo.ui.components.ShimmerLineIcon
 import io.github.mirancz.libreinfo.ui.components.ShimmerText
 import io.github.mirancz.libreinfo.ui.components.rememberActivityShimmer
 import io.github.mirancz.libreinfo.ui.theme.extendedColors
-import io.github.mirancz.libreinfo.util.AppSettings
+import io.github.mirancz.libreinfo.settings.AppSettings
 import io.github.mirancz.libreinfo.util.load.rememberLoad
 import io.github.mirancz.libreinfo.util.request.RequestHelper
 import kotlinx.coroutines.launch

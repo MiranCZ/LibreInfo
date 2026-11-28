@@ -1,7 +1,6 @@
 package io.github.mirancz.libreinfo.activity.settings.departure
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -26,7 +25,7 @@ import io.github.mirancz.libreinfo.ui.components.CountdownConfirmDialog
 import io.github.mirancz.libreinfo.ui.components.Divider
 import io.github.mirancz.libreinfo.ui.components.NavigationItem
 import io.github.mirancz.libreinfo.ui.components.SettingSwitch
-import io.github.mirancz.libreinfo.util.AppSettings
+import io.github.mirancz.libreinfo.settings.AppSettings
 
 class DepartureSettingsViewModel : ViewModel() {
     // read eagerly so the dropdown never flashes the default before load() lands
