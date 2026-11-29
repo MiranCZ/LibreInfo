@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -44,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
@@ -76,6 +79,7 @@ import io.github.mirancz.libreinfo.util.PermissionHelper
 import io.github.mirancz.libreinfo.util.json
 import io.github.mirancz.libreinfo.util.request.RequestHelper
 import io.github.mirancz.libreinfo.util.request.VehicleWebsocket
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -112,6 +116,7 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.location.DesiredAccuracy
 import org.maplibre.compose.location.LocationPuck
+import org.maplibre.compose.location.LocationPuckColors
 import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberNullLocationProvider
 import org.maplibre.compose.location.rememberUserLocationState
@@ -211,6 +216,8 @@ private fun VehicleMapContent(
     val vehicles = remember { mutableStateMapOf<Int, Vehicle>() }
     val selectedVehicle = selected?.let { vehicles[it.vehicleId] }
 
+    var following by remember { mutableStateOf(selectedVehicle != null) }
+
     // onMapClick runs before layer click handlers, so this holds the offset of the current click
     var lastClickOffset by remember { mutableStateOf(DpOffset.Zero) }
     var picker by remember { mutableStateOf<VehiclePicker?>(null) }
@@ -219,6 +226,7 @@ private fun VehicleMapContent(
         onSelectedChange(v.toSelectedRoute() ?: return)
         val lat = v.latitude ?: return
         val lng = v.longitude ?: return
+        following = false
 
         scope.launch {
             cameraState.animateTo(
@@ -252,11 +260,21 @@ private fun VehicleMapContent(
                 val update = currentSelected?.let { vehicles[it.vehicleId] } ?: return@onSuccess
 
                 select(update)
+                // if we went from another screen here we follow by default
+                following = true
             }
 
             VehicleWebsocket.subscribe(MainActivity::class.java) { message ->
                 val v = json.decodeFromString(VehicleDTO.serializer(), message).map(storage)
                 vehicles[v.id] = v
+
+                if (v.id == currentSelected?.vehicleId && following) {
+                    scope.launch {
+                        cameraState.animateTo(
+                            CameraPosition(target = Position(v.longitude!!, v.latitude!!), zoom = 16.0)
+                        )
+                    }
+                }
             }
         }
     }
@@ -282,7 +300,8 @@ private fun VehicleMapContent(
                 options = MapOptions(
                     ornamentOptions = OrnamentOptions(
                         isCompassEnabled = false, isScaleBarEnabled = false
-                    ), gestureOptions = GestureOptions(isTiltEnabled = false),
+                    ),
+                    gestureOptions = GestureOptions(isTiltEnabled = false),
 
                     // this should maybe make the map smoother, TODO test
 //                    renderOptions = RenderOptions(renderMode = RenderOptions.RenderMode.TextureView)
@@ -313,7 +332,10 @@ private fun VehicleMapContent(
                     location = userLocation.location,
                     cameraState = cameraState,
                 )
+
+
             }
+
 
             picker?.let { p ->
                 Box(Modifier.offset(p.offset.x, p.offset.y)) {
@@ -324,27 +346,62 @@ private fun VehicleMapContent(
                 }
             }
 
-            if (hasLocationPermission && userLocation.location != null) {
-                SmallFloatingActionButton(
-                    onClick = {
-                        val pos = userLocation.location?.position?.value
-                            ?: return@SmallFloatingActionButton
-                        scope.launch {
-                            cameraState.animateTo(
-                                cameraState.position.copy(
-                                    target = pos,
-                                    zoom = 16.0
+            Row(Modifier.align(Alignment.BottomEnd).padding(sheetPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (currentSelected != null && currentSelected?.lat != null) {
+                    SmallFloatingActionButton(onClick = {
+                        following = !following
+
+                        if (following) {
+                            scope.launch {
+                                cameraState.animateTo(
+                                    CameraPosition(target = Position(currentSelected!!.lng!!, currentSelected!!.lat!!), zoom = 16.0)
                                 )
-                            )
+                            }
                         }
-                    },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(sheetPadding)
-                        .padding(16.dp),
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = null)
+                    }, containerColor = if (following) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }) {
+                        Icon(
+                            painterResource(R.drawable.vehicle_arrow),
+                            modifier = Modifier.rotate(45f).size(24.dp),
+                            contentDescription = null
+                        )
+                    }
                 }
+
+                if (hasLocationPermission && userLocation.location != null) {
+                    LocationButton(userLocation.location, scope, cameraState)
+                }
+
             }
         }
+    }
+}
+
+@Composable
+private fun LocationButton(
+    location: org.maplibre.compose.location.Location?,
+    scope: CoroutineScope,
+    cameraState: CameraState
+) {
+    SmallFloatingActionButton(
+        onClick = {
+            val pos = location?.position?.value
+                ?: return@SmallFloatingActionButton
+
+            scope.launch {
+                cameraState.animateTo(
+                    cameraState.position.copy(
+                        target = pos,
+                        zoom = 16.0
+                    )
+                )
+            }
+        },
+    ) {
+        Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
 
