@@ -34,7 +34,7 @@
     <string name="ascending">Vzestupně</string>
     <string name="descending">Sestupně</string>
     <string name="sort_by">Řadit podle</string>
-    <string name="about_text">Neoficiální aplikace pro systém IDS JMK.\nData jsou získávána z veřejných zdrojů a z interní API KORDISu.\n\nMapa je z mnoho důvodů stále v dost mizerném stavu…\n\nAplikace je stále v aktivním vývoji.</string>
+    <string name="about_text">Neoficiální aplikace pro systém IDS JMK.\nData jsou získávána z veřejných zdrojů a z interní API KORDISu.\n\nAplikace je stále v aktivním vývoji.</string>
     <string name="select_poi">Vyberte objekt</string>
     <string name="nothing_here">Zdá se, že tady nic není…</string>
     <string name="vehicle_delay">Zdržení:</string>
@@ -52,7 +52,7 @@
     <string name="cancel">Zrušit</string>
     <string name="search">Hledat</string>
     <string name="connection_select_stops">Vyberte počáteční i cílovou zastávku</string>
-    <string name="connection_dev_warning">Hledání spojení je stále v aktivním vývoji.\nPostupem času se spojení zlepší...</string>
+    <string name="connection_dev_warning">Hledání spojení je stále v aktivním vývoji.\nPostupem času se zlepší…</string>
     <string name="connection_results">Výsledky hledání</string>
     <string name="connection_before">před %s</string>
     <string name="connection_in">za %s</string>
