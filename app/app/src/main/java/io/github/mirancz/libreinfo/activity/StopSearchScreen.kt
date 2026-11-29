@@ -81,7 +81,7 @@ sealed interface SearchOption {
 
 
     @Serializable
-    data class UserLocation(val location: Location) : StopOrLocation
+    data object UserLocation : StopOrLocation
 
 
     @Serializable
@@ -270,9 +270,7 @@ fun StopList(
         ) {
             if (query.isEmpty() && location != null && kinds.locations) {
                 item {
-                    SearchEntry({  onPick(SearchOption.UserLocation(
-                        Location(location.latitude, location.longitude)
-                    )) }, stringResource(R.string.my_location), "±${location.accuracy.toInt()} m") {
+                    SearchEntry({  onPick(SearchOption.UserLocation) }, stringResource(R.string.my_location), "±${location.accuracy.toInt()} m") {
                         Icon(
                             painter = painterResource(R.drawable.outline_my_location),
                             contentDescription = null,

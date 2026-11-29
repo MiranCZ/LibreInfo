@@ -1,5 +1,7 @@
 package io.github.mirancz.libreinfo.activity.connection
 
+import android.content.Context
+import android.location.LocationManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,11 +49,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mirancz.libreinfo.R
@@ -59,6 +64,9 @@ import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.nav.NavResultEffect
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
+import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
+import io.github.mirancz.libreinfo.parsing.storage.manager.IdStorage
+import io.github.mirancz.libreinfo.settings.Preferences
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AppButton
 import io.github.mirancz.libreinfo.ui.components.AppTextField
@@ -67,6 +75,12 @@ import io.github.mirancz.libreinfo.ui.components.Container
 import io.github.mirancz.libreinfo.ui.components.Divider
 import io.github.mirancz.libreinfo.ui.components.RadioButtonHorizontalSelection
 import io.github.mirancz.libreinfo.ui.theme.extendedColors
+import io.github.mirancz.libreinfo.util.PermissionHelper
+import io.github.mirancz.libreinfo.util.location.LocationProviderFactory
+import io.github.mirancz.libreinfo.util.request.RequestHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -78,6 +92,10 @@ import kotlin.math.abs
 class ConnectionViewModel : ViewModel() {
     var from by mutableStateOf<SearchOption?>(null)
     var to by mutableStateOf<SearchOption?>(null)
+
+    var fromSet by mutableStateOf(false)
+    var toSet by mutableStateOf(false)
+
     var departureDateTime: LocalDateTime? by mutableStateOf(null)
     var isArrival: Boolean by mutableStateOf(false)
 }
@@ -92,11 +110,24 @@ const val TO_STOP_KEY: String = "to"
 @Composable
 fun ConnectionSearchScreen(state: NavState) {
     val vm: ConnectionViewModel = viewModel()
+    val context = LocalContext.current
+
     var showTimePicker by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            setupStopPlaceholders(context, vm)
+        }
+    }
 
-    NavResultEffect<SearchOption>(FROM_STOP_KEY) { vm.from = it }
-    NavResultEffect<SearchOption.PickedStop>(TO_STOP_KEY) { vm.to = it }
+    NavResultEffect<SearchOption>(FROM_STOP_KEY) {
+        vm.fromSet = true
+        vm.from = it
+    }
+    NavResultEffect<SearchOption.PickedStop>(TO_STOP_KEY) {
+        vm.toSet = true
+        vm.to = it
+    }
 
     ScreenScaffold(stringResource(R.string.connection_search), onBack = state.onBack) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -131,6 +162,36 @@ fun ConnectionSearchScreen(state: NavState) {
                     showTimePicker = false
                 }
             )
+        }
+    }
+}
+
+private suspend fun setupStopPlaceholders(
+    context: Context,
+    vm: ConnectionViewModel
+) {
+    val storage = AppContainer.storageProvider.getInstance()
+
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val locationEnabled = LocationManagerCompat.isLocationEnabled(lm)
+    val allowed = PermissionHelper.locationEnabled(context)
+
+    if (allowed && locationEnabled) {
+        val res = Preferences.connectionPreferences.getComplex(storage)
+
+        if (res.first != null && res.second != null) {
+            if (!vm.fromSet) vm.from = res.first
+            if (!vm.toSet) vm.to = res.second
+        }
+    } else {
+        val res = Preferences.connectionPreferences.getSimple()
+
+        if (res.first != null && res.second != null) {
+            val from = storage.stopStorage.getStop(res.first!!)
+            val to = storage.stopStorage.getStop(res.second!!)
+
+            if (!vm.fromSet) vm.from = SearchOption.PickedStop(from)
+            if (!vm.toSet) vm.to = SearchOption.PickedStop(to)
         }
     }
 }
@@ -224,13 +285,18 @@ private fun dateLabel(date: LocalDate): String {
 private fun SearchButton(state: NavState, vm: ConnectionViewModel) {
     val from = vm.from
     val to = vm.to
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
 
     val validStops = from != null && to != null && from != to
 
     AppButton(
         onClick = {
             if (validStops) {
-               onSearch(state, vm)
+                scope.launch {
+                    onSearch(state, context, vm)
+                }
             }
         },
         color = MaterialTheme.colorScheme.primary,
@@ -250,6 +316,7 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
             Column(Modifier.fillMaxWidth()) {
                 StopField(
                     item = vm.from,
+                    wasSet = vm.fromSet,
                     placeholder = stringResource(R.string.from),
                     pos = StopFieldPos.Top,
                     onClick = {
@@ -264,6 +331,7 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
                 Divider()
                 StopField(
                     item = vm.to,
+                    wasSet = vm.toSet,
                     placeholder = stringResource(R.string.to),
                     pos = StopFieldPos.Bottom,
                     onClick = {
@@ -290,6 +358,9 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
                     val from = vm.from
                     vm.from = vm.to
                     vm.to = from
+
+                    vm.fromSet = true
+                    vm.toSet = true
                 },
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -315,6 +386,7 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
 @Composable
 private fun StopField(
     item: SearchOption?,
+    wasSet: Boolean,
     placeholder: String,
     pos: StopFieldPos,
     onClick: () -> Unit
@@ -334,8 +406,8 @@ private fun StopField(
 
     Box {
         AppTextField(
-            value = text,
-            placeHolder = placeholder,
+            value = if (wasSet) text else "",
+            placeHolder = if (!wasSet && text != "") text else placeholder,
             readOnly = true,
             leadingIcon = {
                 Icon(
@@ -529,7 +601,7 @@ private fun <T> WheelPicker(
 
 }
 
-private fun onSearch(state: NavState, vm: ConnectionViewModel) {
+private suspend fun onSearch(state: NavState, context: Context, vm: ConnectionViewModel) {
     val from = vm.from
     val to = vm.to
 
@@ -543,7 +615,50 @@ private fun onSearch(state: NavState, vm: ConnectionViewModel) {
         .truncatedTo(ChronoUnit.SECONDS)
         .toString()
 
-    state.onNavigate(NavRoute.ConnectionResults(from, to, time, vm.isArrival))
+    savePreferences(from, to)
+
+    val locationGetter = suspend {
+        if (PermissionHelper.locationEnabled(context)) {
+            LocationProviderFactory.create(context).getLastKnownLocation()
+        } else {
+            null
+        }
+    }
+
+    val fromCon = when (from) {
+        is SearchOption.PickedStop -> RequestHelper.ConnectionPoint.Stop(from.stop)
+        is SearchOption.UserLocation -> {
+            // TODO warn or  sth
+            val loc = locationGetter() ?: return
+
+            RequestHelper.ConnectionPoint.Location(loc.latitude, loc.longitude)
+        }
+        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(from.location.latitude, from.location.longitude)
+    }
+
+    val toCon = when (to) {
+        is SearchOption.PickedStop -> RequestHelper.ConnectionPoint.Stop(to.stop)
+        is SearchOption.UserLocation -> {
+            // TODO warn or  sth
+            val loc = locationGetter() ?: return
+
+            RequestHelper.ConnectionPoint.Location(loc.latitude, loc.longitude)
+        }
+        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(to.location.latitude, to.location.longitude)
+    }
+
+
+    state.onNavigate(NavRoute.ConnectionResults(fromCon, toCon, time, vm.isArrival))
+}
+
+fun savePreferences(from: SearchOption, to: SearchOption) {
+    val preference = Preferences.connectionPreferences
+
+    if (from is SearchOption.PickedStop && to is SearchOption.PickedStop) {
+        preference.saveSimple(from.stop.id, to.stop.id)
+    } else {
+        preference.saveComplex(from, to)
+    }
 }
 
 

@@ -19,8 +19,8 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 internal class ConnectionPagingSource(
     private val context: Context,
-    private val fromStop: SearchOption,
-    private val toStop: SearchOption,
+    private val fromStop: RequestHelper.ConnectionPoint,
+    private val toStop: RequestHelper.ConnectionPoint,
     private val time: String,
     private val isArrival: Boolean,
 ) : PagingSource<String, ConnectionUi>() {

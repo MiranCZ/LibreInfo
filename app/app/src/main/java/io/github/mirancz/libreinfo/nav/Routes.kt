@@ -6,6 +6,7 @@ import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.activity.SelectedRoute
 import io.github.mirancz.libreinfo.parsing.types.Diversion
 import io.github.mirancz.libreinfo.parsing.types.NewsEntry
+import io.github.mirancz.libreinfo.util.request.RequestHelper
 import kotlinx.serialization.Serializable
 
 
@@ -53,7 +54,7 @@ sealed interface NavRoute : NavKey {
     data object ConnectionSearch : NavRoute
 
     @Serializable
-    data class ConnectionResults(val fromId: SearchOption, val toId: SearchOption, val time: String, val isArrival: Boolean) : NavRoute
+    data class ConnectionResults(val fromId: RequestHelper.ConnectionPoint, val toId: RequestHelper.ConnectionPoint, val time: String, val isArrival: Boolean) : NavRoute
 
 
     @Serializable

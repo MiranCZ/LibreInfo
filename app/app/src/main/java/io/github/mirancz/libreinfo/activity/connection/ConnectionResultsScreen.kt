@@ -64,12 +64,13 @@ import io.github.mirancz.libreinfo.ui.components.ShimmerBox
 import io.github.mirancz.libreinfo.ui.components.ShimmerLineIcon
 import io.github.mirancz.libreinfo.ui.components.ShimmerText
 import io.github.mirancz.libreinfo.ui.components.rememberActivityShimmer
+import io.github.mirancz.libreinfo.util.request.RequestHelper
 import androidx.paging.LoadState as PagingLoadState
 
 internal class ConnectionResultsViewModel(
     application: Context,
-    fromStopId: SearchOption,
-    toStopId: SearchOption,
+    fromStopId: RequestHelper.ConnectionPoint,
+    toStopId: RequestHelper.ConnectionPoint,
     departureTime: String,
     isArrival: Boolean,
 ) : ViewModel() {
@@ -79,7 +80,7 @@ internal class ConnectionResultsViewModel(
 }
 
 @Composable
-fun ConnectionsResultScreen(state: NavState, fromStop: SearchOption, toStop: SearchOption, departureTime: String, isArrival: Boolean) {
+fun ConnectionsResultScreen(state: NavState, fromStop: RequestHelper.ConnectionPoint, toStop: RequestHelper.ConnectionPoint, departureTime: String, isArrival: Boolean) {
     val context = LocalContext.current
 
     val vm = viewModel {

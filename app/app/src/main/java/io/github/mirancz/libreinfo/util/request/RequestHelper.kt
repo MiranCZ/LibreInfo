@@ -26,6 +26,7 @@ import io.github.mirancz.libreinfo.util.AppLog
 import io.github.mirancz.libreinfo.util.IOUtil
 import io.github.mirancz.libreinfo.util.json
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.serializer
 import okhttp3.OkHttpClient
@@ -122,11 +123,23 @@ object RequestHelper {
         )
     }
 
+
+    @Serializable
+    sealed interface ConnectionPoint {
+
+        @Serializable
+        data class Stop(val stop: io.github.mirancz.libreinfo.model.Stop) : ConnectionPoint
+
+        @Serializable
+        data class Location(val latitude: Double, val longitude: Double) : ConnectionPoint
+
+    }
+
     @Throws(RequestException::class)
     fun findConnections(
         context: Context,
-        fromStop: SearchOption,
-        toStop: SearchOption,
+        fromStop: ConnectionPoint,
+        toStop: ConnectionPoint,
         time: String?,
         isArrival: Boolean,
         cursor: String? = null
@@ -134,15 +147,13 @@ object RequestHelper {
         val cursorParam = cursor?.let { "&pageCursor=${Uri.encode(it)}" } ?: ""
 
         val fromStr = when (fromStop) {
-            is SearchOption.PickedStop -> "fromStop=${fromStop.stop.getParentStationStr()}"
-            is SearchOption.UserLocation -> "fromLocation=${fromStop.location.latitude},${fromStop.location.longitude}"
-            is SearchOption.POI -> "fromLocation=${fromStop.location.latitude},${fromStop.location.longitude}"
+            is ConnectionPoint.Location -> "fromLocation=${fromStop.latitude},${fromStop.longitude}"
+            is ConnectionPoint.Stop -> "fromStop=${fromStop.stop.getParentStationStr()}"
         }
 
         val toStr = when (toStop) {
-            is SearchOption.PickedStop -> "toStop=${toStop.stop.getParentStationStr()}"
-            is SearchOption.UserLocation -> "toLocation=${toStop.location.latitude},${toStop.location.longitude}"
-            is SearchOption.POI -> "toLocation=${toStop.location.latitude},${toStop.location.longitude}"
+            is ConnectionPoint.Location -> "toLocation=${toStop.latitude},${toStop.longitude}"
+            is ConnectionPoint.Stop -> "toStop=${toStop.stop.getParentStationStr()}"
         }
 
         return makeOwnRequest(
