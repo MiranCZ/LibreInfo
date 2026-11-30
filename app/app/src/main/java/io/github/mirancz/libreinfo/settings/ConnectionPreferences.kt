@@ -3,27 +3,33 @@ package io.github.mirancz.libreinfo.settings
 import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.model.types.Location
 import io.github.mirancz.libreinfo.parsing.storage.manager.IdStorage
-import kotlinx.serialization.json.Json
 import kotlin.jvm.optionals.getOrNull
 
 class ConnectionPreferences(name: String) : PreferenceFile(name) {
 
 
 
-    fun saveSimple(fromId: Short, toId: Short) {
-        val holder = get()
 
-        holder.putInt("simpleFromId", fromId.toInt())
-        holder.putInt("simpleToId", toId.toInt())
 
-        holder.flush()
-    }
-
-    fun saveComplex(from: SearchOption, to: SearchOption) {
+    fun savePreset(from: SearchOption, to: SearchOption) {
         val holder = get()
 
         holder.putString("complexFrom", getAsString(from))
         holder.putString("complexTo", getAsString(to))
+
+        holder.flush()
+
+        // if there is no location present save as simple as well
+        if (from is SearchOption.PickedStop && to is SearchOption.PickedStop) {
+            saveSimplePreset(from.stop.id, to.stop.id)
+        }
+    }
+
+    private fun saveSimplePreset(fromId: Short, toId: Short) {
+        val holder = get()
+
+        holder.putInt("simpleFromId", fromId.toInt())
+        holder.putInt("simpleToId", toId.toInt())
 
         holder.flush()
     }
@@ -36,7 +42,7 @@ class ConnectionPreferences(name: String) : PreferenceFile(name) {
         }
     }
 
-    fun getSimple(): Pair<Short?, Short?> {
+    fun getSimplePreset(): Pair<Short?, Short?> {
         val holder = get()
 
         val from = holder.getInt("simpleFromId").getOrNull()?.toShort()
@@ -45,7 +51,7 @@ class ConnectionPreferences(name: String) : PreferenceFile(name) {
         return Pair(from, to)
     }
 
-    fun getComplex(storage: IdStorage): Pair<SearchOption?, SearchOption?> {
+    fun getLocationPreset(storage: IdStorage): Pair<SearchOption?, SearchOption?> {
         val holder = get()
 
         val fromStr = holder.getString("complexFrom").getOrNull()

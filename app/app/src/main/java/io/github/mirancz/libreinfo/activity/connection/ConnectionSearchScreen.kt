@@ -65,7 +65,6 @@ import io.github.mirancz.libreinfo.nav.NavResultEffect
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
 import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
-import io.github.mirancz.libreinfo.parsing.storage.manager.IdStorage
 import io.github.mirancz.libreinfo.settings.Preferences
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AppButton
@@ -177,14 +176,14 @@ private suspend fun setupStopPlaceholders(
     val allowed = PermissionHelper.locationEnabled(context)
 
     if (allowed && locationEnabled) {
-        val res = Preferences.connectionPreferences.getComplex(storage)
+        val res = Preferences.connectionPreferences.getLocationPreset(storage)
 
         if (res.first != null && res.second != null) {
             if (!vm.fromSet) vm.from = res.first
             if (!vm.toSet) vm.to = res.second
         }
     } else {
-        val res = Preferences.connectionPreferences.getSimple()
+        val res = Preferences.connectionPreferences.getSimplePreset()
 
         if (res.first != null && res.second != null) {
             val from = storage.stopStorage.getStop(res.first!!)
@@ -654,11 +653,7 @@ private suspend fun onSearch(state: NavState, context: Context, vm: ConnectionVi
 fun savePreferences(from: SearchOption, to: SearchOption) {
     val preference = Preferences.connectionPreferences
 
-    if (from is SearchOption.PickedStop && to is SearchOption.PickedStop) {
-        preference.saveSimple(from.stop.id, to.stop.id)
-    } else {
-        preference.saveComplex(from, to)
-    }
+    preference.savePreset(from, to);
 }
 
 
