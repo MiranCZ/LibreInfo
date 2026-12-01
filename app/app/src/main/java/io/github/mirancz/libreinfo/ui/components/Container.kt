@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -17,17 +18,19 @@ import androidx.compose.ui.unit.dp
 fun Container(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    shape: Shape = CardDefaults.shape,
     innerPadding: Dp = 16.dp,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable BoxScope.() -> Unit
 ) {
     if (onClick == null) {
-        Container(modifier, innerPadding, color, content)
+        Container(modifier, shape, innerPadding, color, content)
         return
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = color),
         onClick = onClick
     ) {
@@ -38,12 +41,14 @@ fun Container(
 @Composable
 fun Container(
     modifier: Modifier = Modifier,
+    shape: Shape = CardDefaults.shape,
     innerPadding: Dp = 16.dp,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable BoxScope.() -> Unit
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = color)
     ) {
         Box(Modifier.padding(innerPadding), content = content)

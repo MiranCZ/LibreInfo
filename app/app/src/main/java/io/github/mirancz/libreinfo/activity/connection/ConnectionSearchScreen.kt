@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,17 +16,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFrom
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DoubleArrow
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +135,11 @@ fun ConnectionSearchScreen(state: NavState) {
     }
 
     ScreenScaffold(stringResource(R.string.connection_search), onBack = state.onBack) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
             StopsPicker(state, vm)
 
             Spacer(Modifier.height(8.dp))
@@ -142,9 +152,7 @@ fun ConnectionSearchScreen(state: NavState) {
 
             Spacer(Modifier.height(24.dp))
 
-            Container(color = MaterialTheme.colorScheme.errorContainer) {
-                Text(stringResource(R.string.connection_dev_warning))
-            }
+            Favourites(state)
         }
 
         if (showTimePicker) {
@@ -163,6 +171,86 @@ fun ConnectionSearchScreen(state: NavState) {
             )
         }
     }
+}
+
+@Composable
+fun Favourites(state: NavState) {
+    val list = Preferences.favouriteConnections.connections
+    val vm: ConnectionViewModel = viewModel()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    if (list.isEmpty()) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+
+//        Container {
+//            Column {
+//                Text("Oblíbené odjezdy", fontWeight = FontWeight.Bold)
+//                Divider()
+//            }
+//        }
+//
+//        Spacer(Modifier.height(8.dp))
+
+
+        for ((i, pair) in list.withIndex()) {
+            // FIXME hardcoded 12.dp
+            val top = if (i == 0) 12.dp else 4.dp
+            val end = if (i == list.lastIndex) 12.dp else 4.dp
+
+            val shape = RoundedCornerShape(top, top, end, end)
+
+            Container(shape = shape, onClick = {
+                vm.from = pair.first
+                vm.to = pair.second
+
+                scope.launch {
+                    onSearch(state, context, vm)
+                }
+            }) {
+                Column() {
+                    SearchOptionText(pair.first)
+                    Divider(Modifier.padding(vertical = 8.dp))
+
+
+                    SearchOptionText(pair.second)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun SearchOptionText(option: SearchOption) {
+    val text = when (option) {
+        is SearchOption.PickedStop -> option.stop.name
+        is SearchOption.UserLocation -> stringResource(R.string.my_location)
+        is SearchOption.POI -> TODO()
+        else -> ""
+    }
+
+    val icon = when (option) {
+        is SearchOption.PickedStop -> R.drawable.stop
+        is SearchOption.UserLocation -> R.drawable.outline_my_location
+        else -> R.drawable.stop
+    }
+
+    Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier
+                .size(20.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(16.dp))
+
+        Text(text)
+    }
+
 }
 
 private suspend fun setupStopPlaceholders(
@@ -381,7 +469,6 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
 }
 
 
-
 @Composable
 private fun StopField(
     item: SearchOption?,
@@ -450,7 +537,11 @@ private fun TimePickerDialog(
     val dates = remember { (-1..14).map { today.plusDays(it.toLong()) } }
     val dateLabels = dates.map { dateLabel(it) }
 
-    var dateIndex by remember { mutableStateOf(dates.indexOf(initialDateTime.toLocalDate()).coerceAtLeast(0)) }
+    var dateIndex by remember {
+        mutableStateOf(
+            dates.indexOf(initialDateTime.toLocalDate()).coerceAtLeast(0)
+        )
+    }
     var hour by remember { mutableStateOf(initialDateTime.hour) }
 
     // should probably be `ceilDiv` but then the hour would need to be moved in certain cases
@@ -465,14 +556,20 @@ private fun TimePickerDialog(
         stringResource(R.string.confirm),
         onDismiss,
         onConfirm = {
-            onConfirm(LocalDateTime.of(dates[dateIndex], LocalTime.of(hour, minuteIndex * 5)), isArrival)
+            onConfirm(
+                LocalDateTime.of(dates[dateIndex], LocalTime.of(hour, minuteIndex * 5)),
+                isArrival
+            )
         },
     ) {
         Column {
             RadioButtonHorizontalSelection(
                 Modifier.fillMaxWidth(),
                 initialValueIndex = if (isArrival) 0 else 1,
-                options = listOf(stringResource(R.string.arrival), stringResource(R.string.departure))
+                options = listOf(
+                    stringResource(R.string.arrival),
+                    stringResource(R.string.departure)
+                )
             ) { i ->
                 isArrival = (i == 0)
             }
@@ -535,7 +632,7 @@ private fun <T> WheelPicker(
     onSelected: (Int) -> Unit = {},
 ) {
     val initialListIndex = if (infinite) {
-        Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % values.size)  + startIndex
+        Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % values.size) + startIndex
     } else startIndex
 
     val listState = rememberLazyListState(initialListIndex)
@@ -630,9 +727,13 @@ private suspend fun onSearch(state: NavState, context: Context, vm: ConnectionVi
             // TODO warn or  sth
             val loc = locationGetter() ?: return
 
-            RequestHelper.ConnectionPoint.Location(loc.latitude, loc.longitude)
+            RequestHelper.ConnectionPoint.UserLocation(loc.latitude, loc.longitude)
         }
-        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(from.location.latitude, from.location.longitude)
+
+        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(
+            from.location.latitude,
+            from.location.longitude
+        )
     }
 
     val toCon = when (to) {
@@ -641,9 +742,13 @@ private suspend fun onSearch(state: NavState, context: Context, vm: ConnectionVi
             // TODO warn or  sth
             val loc = locationGetter() ?: return
 
-            RequestHelper.ConnectionPoint.Location(loc.latitude, loc.longitude)
+            RequestHelper.ConnectionPoint.UserLocation(loc.latitude, loc.longitude)
         }
-        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(to.location.latitude, to.location.longitude)
+
+        is SearchOption.POI -> RequestHelper.ConnectionPoint.Location(
+            to.location.latitude,
+            to.location.longitude
+        )
     }
 
 

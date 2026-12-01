@@ -128,10 +128,27 @@ object RequestHelper {
     sealed interface ConnectionPoint {
 
         @Serializable
-        data class Stop(val stop: io.github.mirancz.libreinfo.model.Stop) : ConnectionPoint
+        data class Stop(val stop: io.github.mirancz.libreinfo.model.Stop) : ConnectionPoint {
+            override fun toSearchOption(): SearchOption {
+                return SearchOption.PickedStop(stop)
+            }
+        }
 
         @Serializable
-        data class Location(val latitude: Double, val longitude: Double) : ConnectionPoint
+        data class Location(val latitude: Double, val longitude: Double) : ConnectionPoint {
+            override fun toSearchOption(): SearchOption {
+                TODO("refactor like this whole thing aaaagh")
+            }
+        }
+
+        @Serializable
+        data class UserLocation(val latitude: Double, val longitude: Double) : ConnectionPoint {
+            override fun toSearchOption(): SearchOption {
+                return SearchOption.UserLocation
+            }
+        }
+
+        fun toSearchOption(): SearchOption
 
     }
 
@@ -148,11 +165,13 @@ object RequestHelper {
 
         val fromStr = when (fromStop) {
             is ConnectionPoint.Location -> "fromLocation=${fromStop.latitude},${fromStop.longitude}"
+            is ConnectionPoint.UserLocation -> "fromLocation=${fromStop.latitude},${fromStop.longitude}"
             is ConnectionPoint.Stop -> "fromStop=${fromStop.stop.getParentStationStr()}"
         }
 
         val toStr = when (toStop) {
             is ConnectionPoint.Location -> "toLocation=${toStop.latitude},${toStop.longitude}"
+            is ConnectionPoint.UserLocation -> "toLocation=${toStop.latitude},${toStop.longitude}"
             is ConnectionPoint.Stop -> "toStop=${toStop.stop.getParentStationStr()}"
         }
 

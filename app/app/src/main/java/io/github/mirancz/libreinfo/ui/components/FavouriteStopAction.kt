@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -15,14 +17,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mirancz.libreinfo.R
 import io.github.mirancz.libreinfo.model.Stop
 import io.github.mirancz.libreinfo.ui.theme.extendedColors
-import io.github.mirancz.libreinfo.settings.FavouriteStops
 import io.github.mirancz.libreinfo.settings.Preferences
 
 class StopViewModel : ViewModel() {
     private val _liked = mutableStateOf(false)
-    private val _isRefreshing = mutableStateOf(false)
+//    private val _isRefreshing = mutableStateOf(false)
     val liked = _liked
-    val refreshing = _isRefreshing
+//    val refreshing = _isRefreshing
 
     fun toggleLiked() {
         _liked.value = !_liked.value
@@ -32,9 +33,9 @@ class StopViewModel : ViewModel() {
         _liked.value = value
     }
 
-    fun setRefreshing(value: Boolean) {
-        _isRefreshing.value = value
-    }
+//    fun setRefreshing(value: Boolean) {
+//        _isRefreshing.value = value
+//    }
 }
 
 
@@ -54,9 +55,19 @@ fun FavouriteStopAction(stopId: Int) {
     val vm: StopViewModel = viewModel()
     val liked by vm.liked
 
+    LikeAction(liked) {
+        vm.setLiked(it)
+        Preferences.favouriteStops.setFavourite(stopId, it)
+    }
+}
+
+@Composable
+fun LikeAction(initialLiked: Boolean, onSwitch: (Boolean) -> Unit) {
+    var liked by remember{ mutableStateOf(initialLiked) }
+
     IconButton(onClick = {
-        vm.toggleLiked()
-        Preferences.favouriteStops.setFavourite(stopId, liked)
+        liked = !liked
+        onSwitch(liked)
     }) {
         if (liked) {
             Icon(

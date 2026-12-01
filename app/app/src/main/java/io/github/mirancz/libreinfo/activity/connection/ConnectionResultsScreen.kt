@@ -53,12 +53,14 @@ import io.github.mirancz.libreinfo.activity.ConnectionPagingSource
 import io.github.mirancz.libreinfo.activity.SearchOption
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
+import io.github.mirancz.libreinfo.settings.Preferences
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AsyncContent
 import io.github.mirancz.libreinfo.ui.components.LineIcon
 import io.github.mirancz.libreinfo.ui.components.Container
 import io.github.mirancz.libreinfo.ui.components.Divider
 import io.github.mirancz.libreinfo.ui.components.ErrorWidget
+import io.github.mirancz.libreinfo.ui.components.LikeAction
 import io.github.mirancz.libreinfo.ui.components.NothingHere
 import io.github.mirancz.libreinfo.ui.components.ShimmerBox
 import io.github.mirancz.libreinfo.ui.components.ShimmerLineIcon
@@ -88,7 +90,24 @@ fun ConnectionsResultScreen(state: NavState, fromStop: RequestHelper.ConnectionP
     }
     val connections = vm.connections.collectAsLazyPagingItems()
 
-    ScreenScaffold(stringResource(R.string.connection_results), onBack = state.onBack) {
+    ScreenScaffold(stringResource(R.string.connection_results), onBack = state.onBack, actions = {
+        LikeAction(Preferences.favouriteConnections.isFavourite(
+            fromStop.toSearchOption(),
+            toStop.toSearchOption()
+        )) {
+            if (it) {
+                Preferences.favouriteConnections.add(
+                    fromStop.toSearchOption(),
+                    toStop.toSearchOption()
+                )
+            } else {
+                Preferences.favouriteConnections.remove(
+                    fromStop.toSearchOption(),
+                    toStop.toSearchOption()
+                )
+            }
+        }
+    }) {
         AsyncContent(
             connections.loadState.refresh.toLoadState(),
             onRetry = connections::retry,
