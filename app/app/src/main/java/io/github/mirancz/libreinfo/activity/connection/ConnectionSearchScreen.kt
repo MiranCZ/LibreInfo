@@ -182,22 +182,16 @@ fun Favourites(state: NavState) {
 
     if (list.isEmpty()) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text("Oblíbené odjezdy")
+    Divider()
 
-//        Container {
-//            Column {
-//                Text("Oblíbené odjezdy", fontWeight = FontWeight.Bold)
-//                Divider()
-//            }
-//        }
-//
-//        Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(8.dp))
 
-
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((i, pair) in list.withIndex()) {
             // FIXME hardcoded 12.dp
-            val top = if (i == 0) 12.dp else 4.dp
-            val end = if (i == list.lastIndex) 12.dp else 4.dp
+            val top = if (i == 0) 12.dp else 6.dp
+            val end = if (i == list.lastIndex) 12.dp else 6.dp
 
             val shape = RoundedCornerShape(top, top, end, end)
 
@@ -537,6 +531,8 @@ private fun TimePickerDialog(
     onConfirm: (LocalDateTime, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val vm: ConnectionViewModel = viewModel()
+
     val today = remember { LocalDate.now() }
     val dates = remember { (-1..14).map { today.plusDays(it.toLong()) } }
     val dateLabels = dates.map { dateLabel(it) }
@@ -551,7 +547,7 @@ private fun TimePickerDialog(
     // should probably be `ceilDiv` but then the hour would need to be moved in certain cases
     var minuteIndex by remember { mutableStateOf(initialDateTime.minute / 5) }
 
-    var isArrival by remember { mutableStateOf(false) }
+    var isArrival by remember { mutableStateOf(vm.isArrival) }
 
 
     ConfirmDialog(
