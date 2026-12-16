@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import io.github.mirancz.libreinfo.ui.LocalSnackbarHostState
 import io.github.mirancz.libreinfo.ui.showError
 import io.github.mirancz.libreinfo.util.AppLog
+import kotlinx.coroutines.delay
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -88,6 +89,8 @@ fun <T> rememberLoad(vararg keys: Any?, cacheFor: Duration? = Duration.INFINITE,
             refreshing.value = true
         }
 
+        val startMs = System.currentTimeMillis()
+
         // a refresh keeps the current content on screen, everything else shows the loading UI
         val isRefresh = refreshing.value && state.value is LoadState.Success
         if (!isRefresh) state.value = LoadState.Loading
@@ -109,6 +112,15 @@ fun <T> rememberLoad(vararg keys: Any?, cacheFor: Duration? = Duration.INFINITE,
 
             AppLog.e("",e)
         } finally {
+            if (isRefresh) {
+                // so refreshes are not instant (and the user "sees" it has been refreshed)
+                val toWait = 650 - (System.currentTimeMillis() - startMs)
+
+                if (toWait > 0) {
+                    delay(toWait.milliseconds)
+                }
+            }
+
             refreshing.value = false
         }
     }
