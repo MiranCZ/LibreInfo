@@ -33,6 +33,10 @@ fun SettingsScreen(state: NavState) {
             NavigationItem(R.drawable.code, "dev options") { state.onNavigate(NavRoute.Settings.Dev) }
         }
 
+        NavigationItem(
+            R.drawable.shortcut, stringResource(R.string.shortcuts)
+        ) { state.onNavigate(NavRoute.Settings.Shortcuts) }
+
         NavigationItem(R.drawable.database, stringResource(R.string.storage_options)) { state.onNavigate(NavRoute.Settings.Storage) }
     }
 }

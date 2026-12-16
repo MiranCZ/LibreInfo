@@ -269,6 +269,7 @@ dependencies {
     implementation(libs.compose.shimmer)
     implementation(libs.core.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.reorderable)
 
     testImplementation(libs.junit)
 

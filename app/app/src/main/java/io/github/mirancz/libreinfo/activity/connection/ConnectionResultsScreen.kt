@@ -67,6 +67,9 @@ import io.github.mirancz.libreinfo.ui.components.ShimmerLineIcon
 import io.github.mirancz.libreinfo.ui.components.ShimmerText
 import io.github.mirancz.libreinfo.ui.components.rememberActivityShimmer
 import io.github.mirancz.libreinfo.util.request.RequestHelper
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import androidx.paging.LoadState as PagingLoadState
 
 internal class ConnectionResultsViewModel(
@@ -82,8 +85,14 @@ internal class ConnectionResultsViewModel(
 }
 
 @Composable
-fun ConnectionsResultScreen(state: NavState, fromStop: RequestHelper.ConnectionPoint, toStop: RequestHelper.ConnectionPoint, departureTime: String, isArrival: Boolean) {
+fun ConnectionsResultScreen(state: NavState, fromStop: RequestHelper.ConnectionPoint, toStop: RequestHelper.ConnectionPoint, departureTime: String?, isArrival: Boolean) {
     val context = LocalContext.current
+
+    val departureTime = departureTime ?: LocalDateTime.now()
+        .atZone(ZoneId.systemDefault())
+        .toInstant()
+        .truncatedTo(ChronoUnit.SECONDS)
+        .toString()
 
     val vm = viewModel {
         ConnectionResultsViewModel(context, fromStop, toStop, departureTime, isArrival)

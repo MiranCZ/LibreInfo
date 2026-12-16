@@ -3,6 +3,7 @@ package io.github.mirancz.libreinfo.activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,11 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
@@ -63,6 +66,8 @@ import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.ui.NavDisplay
 import io.github.mirancz.libreinfo.BuildConfig
 import io.github.mirancz.libreinfo.R
+import io.github.mirancz.libreinfo.ShortcutManager
+import io.github.mirancz.libreinfo.ShortcutManager.getRouteOrNull
 import io.github.mirancz.libreinfo.activity.attribution.AttributionScreen
 import io.github.mirancz.libreinfo.activity.connection.ConnectionSearchScreen
 import io.github.mirancz.libreinfo.activity.connection.ConnectionsResultScreen
@@ -75,10 +80,13 @@ import io.github.mirancz.libreinfo.activity.settings.SettingsScreen
 import io.github.mirancz.libreinfo.activity.settings.StorageOptionsScreen
 import io.github.mirancz.libreinfo.activity.settings.UpdatingSettingsScreen
 import io.github.mirancz.libreinfo.activity.settings.departure.DepartureSettingsScreen
+import io.github.mirancz.libreinfo.activity.settings.shortcut.ShortcutSelectionScreen
+import io.github.mirancz.libreinfo.activity.settings.shortcut.ShortcutsScreen
 import io.github.mirancz.libreinfo.nav.LocalNavResults
 import io.github.mirancz.libreinfo.nav.NavResults
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
+import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
 import io.github.mirancz.libreinfo.ui.AppRoot
 import io.github.mirancz.libreinfo.ui.NavigationScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AppButton
@@ -92,6 +100,7 @@ import io.github.mirancz.libreinfo.util.DeparturesSettings
 import io.github.mirancz.libreinfo.util.LocalDeparturesSettings
 import io.github.mirancz.libreinfo.util.UpdateHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.minutes
 
@@ -99,10 +108,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val intent = intent
         setContent {
+            val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+
+            LaunchedEffect(Unit) {
+                scope.launch {
+                    val storage = AppContainer.storageProvider.getInstance()
+                    ShortcutManager.syncShortcuts(context, storage)
+                }
+            }
+
             AppRoot {
                 CompositionLocalProvider(LocalDeparturesSettings provides DeparturesSettings.current) {
-                    AppNavHost()
+                    AppNavHost(intent)
                 }
             }
         }
@@ -165,11 +186,48 @@ fun HomeScreen(onNavigate: (NavRoute) -> Unit) {
 }
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(intent: Intent) {
     val context = LocalContext.current
+
+    val activity = LocalActivity.current as ComponentActivity
+
+    val route = intent.getRouteOrNull()
     val backStack = rememberSerializable(serializer = NavBackStackSerializer(NavRoute.serializer())) {
-        NavBackStack(NavRoute.Home)
+        val stack: NavBackStack<NavRoute> = NavBackStack(NavRoute.Home)
+        if (route != null) stack.add(route)
+
+        stack
     }
+
+    var backgroundedAt by rememberSaveable { mutableLongStateOf(0L) }
+
+    DisposableEffect(activity) {
+        val listener = androidx.core.util.Consumer<Intent> { newIntent ->
+            val newRoute = newIntent.getRouteOrNull() ?: return@Consumer
+
+            backgroundedAt = 0L
+
+            backStack.clear()
+            backStack.add(NavRoute.Home)
+            backStack.add(newRoute)
+        }
+        activity.addOnNewIntentListener(listener)
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        backgroundedAt = System.currentTimeMillis()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        val away = System.currentTimeMillis() - backgroundedAt
+        if (backgroundedAt != 0L && away > 30.minutes.inWholeMilliseconds) {
+            backStack.clear()
+            backStack.add(NavRoute.Home)
+        }
+        backgroundedAt = 0L
+    }
+
 
     val decelerateQuad = Easing { 1f - (1f - it) * (1f - it) }
     val accelerateQuad = Easing { it * it }
@@ -195,28 +253,27 @@ fun AppNavHost() {
         }
     }
 
+    val results = remember { NavResults() }
+
     // Navigation is only allowed from the topmost entry, this prevents stepping back (or forward) multiple times whilst
     // the exit animation is playing
-    fun stateFor(route: NavRoute) = NavState(
-        onNavigate = { if (backStack.lastOrNull() === route) navigate(it) },
-        onBack = { if (backStack.size > 1 && backStack.last() === route) backStack.removeAt(backStack.lastIndex) }
-    )
-
-    val results = remember { NavResults() }
-    var backgroundedAt by rememberSaveable { mutableLongStateOf(0L) }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        backgroundedAt = System.currentTimeMillis()
-    }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        val away = System.currentTimeMillis() - backgroundedAt
-        if (backgroundedAt != 0L && away > 30.minutes.inWholeMilliseconds) {
-            backStack.clear()
-            backStack.add(NavRoute.Home)
+    fun stateFor(route: NavRoute): NavState {
+        val onBack = {
+            if (backStack.size > 1 && backStack.last() === route) backStack.removeAt(
+                backStack.lastIndex
+            )
         }
-        backgroundedAt = 0L
+
+        return NavState(
+            onNavigate = { if (backStack.lastOrNull() === route) navigate(it) },
+            onBack = onBack,
+            onReturnValue = { key, value ->
+                results.send(key, value)
+                onBack()
+            }
+        )
     }
+
 
 
     CompositionLocalProvider(LocalNavResults provides results) {
@@ -242,6 +299,8 @@ fun AppNavHost() {
                 entry<NavRoute.Settings.Updates> { UpdatingSettingsScreen(stateFor(it)) }
                 entry<NavRoute.Settings.Departures> { DepartureSettingsScreen(stateFor(it)) }
                 entry<NavRoute.Settings.DepartureTheming> { DeparturesThemingSettingsScreen(stateFor(it)) }
+                entry<NavRoute.Settings.Shortcuts> { ShortcutsScreen(stateFor(it)) }
+                entry<NavRoute.Settings.Shortcuts.SelectShortcut> { ShortcutSelectionScreen(it.key, stateFor(it)) }
                 entry<NavRoute.Settings.Storage> { StorageOptionsScreen(stateFor(it)) }
 
                 entry<NavRoute.VehicleMap> { VehicleMapScreen(stateFor(it), it.vehicle) }
@@ -268,7 +327,7 @@ fun AppNavHost() {
 
                 entry<NavRoute.StopSearch> { route ->
                     val state = stateFor(route)
-                    SearchScreen<SearchOption.PickedStop>(state, prefetchDelays = route.prefetchDelays) { picked ->
+                    SearchScreen<SearchOption.PickedStop>(state, title = stringResource(R.string.departures), prefetchDelays = route.prefetchDelays) { picked ->
                         state.onNavigate(NavRoute.Departures(picked.stop.id))
                     }
                 }
@@ -281,9 +340,8 @@ fun AppNavHost() {
                 entry<NavRoute.StopPicker> { route ->
                     val state = stateFor(route)
 
-                    SearchScreen(state, route.kinds, allowDistanceSort = route.allowDistanceSort) { picked ->
-                        results.send(route.resultKey, picked)
-                        state.onBack()
+                    SearchScreen(state, route.kinds, route.title, allowDistanceSort = route.allowDistanceSort) { picked ->
+                        state.onReturnValue(route.resultKey, picked)
                     }
                 }
             }

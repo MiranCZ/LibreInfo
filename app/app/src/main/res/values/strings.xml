@@ -1,6 +1,11 @@
 <resources>
+    <string name="TODO">Neimplementováno!!</string>
     <string name="app_name">LibreInfo</string>
     <string name="departures">Aktuální odjezdy</string>
+    <string name="shortcuts">Zkratky</string>
+    <string name="shortcut_selection">Výběr zkratky</string>
+    <string name="stop_selection">Výběr zastávky</string>
+    <string name="add_new_shortcut">Přidat novou zkratku</string>
     <string name="departures_theming">Vzhled odjezdů</string>
     <string name="departures_settings">Nastavení odjezdů</string>
     <string name="click_action_map">Mapu</string>
@@ -127,4 +132,6 @@
     <string name="storage_autoupdate">Automatické aktualizace</string>
     <string name="storage_other">Ostatní</string>
     <string name="my_location">Moje poloha</string>
+    <string name="stop">Zastávka</string>
+    <string name="connection">Spojení</string>
 </resources>

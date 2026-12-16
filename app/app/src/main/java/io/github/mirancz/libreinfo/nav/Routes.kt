@@ -45,7 +45,7 @@ sealed interface NavRoute : NavKey {
      * an **exit** animation is played when a stop is selected
      */
     @Serializable
-    data class StopPicker(val resultKey: String, val kinds: SearchKinds, val allowDistanceSort: Boolean = true,) : NavRoute
+    data class StopPicker(val resultKey: String, val kinds: SearchKinds, val title: String, val allowDistanceSort: Boolean = true,) : NavRoute
 
     @Serializable
     data class VehicleMap(val vehicle: SelectedRoute? = null) : NavRoute
@@ -54,7 +54,7 @@ sealed interface NavRoute : NavKey {
     data object ConnectionSearch : NavRoute
 
     @Serializable
-    data class ConnectionResults(val fromId: RequestHelper.ConnectionPoint, val toId: RequestHelper.ConnectionPoint, val time: String, val isArrival: Boolean) : NavRoute
+    data class ConnectionResults(val fromId: RequestHelper.ConnectionPoint, val toId: RequestHelper.ConnectionPoint, val time: String?, val isArrival: Boolean) : NavRoute
 
 
     @Serializable
@@ -91,6 +91,16 @@ sealed interface NavRoute : NavKey {
 
         @Serializable
         data object Updates : NavRoute
+
+        @Serializable
+        data object Shortcuts : NavRoute {
+
+            @Serializable
+            data class SelectShortcut(val key: String): NavRoute {
+
+            }
+
+        }
 
         @Serializable
         data object Storage : NavRoute

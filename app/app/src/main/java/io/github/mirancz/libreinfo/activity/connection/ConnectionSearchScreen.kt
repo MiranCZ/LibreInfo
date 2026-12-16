@@ -396,6 +396,8 @@ private fun SearchButton(state: NavState, vm: ConnectionViewModel) {
 
 @Composable
 private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
+    val title = stringResource(R.string.stop_selection)
+
     Container(
         innerPadding = 8.dp,
     ) {
@@ -410,7 +412,8 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
                         state.onNavigate(
                             NavRoute.StopPicker(
                                 FROM_STOP_KEY,
-                                SearchKinds(stops = true, locations = true, pois = false)
+                                SearchKinds(stops = true, locations = true, pois = false),
+                                title
                             )
                         )
                     }
@@ -425,7 +428,8 @@ private fun StopsPicker(state: NavState, vm: ConnectionViewModel) {
                         state.onNavigate(
                             NavRoute.StopPicker(
                                 TO_STOP_KEY,
-                                SearchKinds.Companion.of(SearchOption.PickedStop::class.java),
+                                SearchKinds.of(SearchOption.PickedStop::class.java),
+                                title,
                                 false
                             )
                         )

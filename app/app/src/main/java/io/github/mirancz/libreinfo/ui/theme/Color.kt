@@ -9,6 +9,7 @@ internal val Black = Color(0xFF000000)
 internal val White = Color(0xFFFFFFFF)
 
 internal val Gray04 = Color(0xFF0B0B0B)
+internal val Gray7 = Color(0xFF121212)
 internal val Gray10 = Color(0xFF1A1A1A)
 internal val Gray13 = Color(0xFF202020)
 internal val Gray19 = Color(0xFF303030)

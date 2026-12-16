@@ -109,13 +109,13 @@ data class SearchKinds(val stops: Boolean, val locations: Boolean, val pois: Boo
 }
 
 @Composable
-inline fun <reified T : SearchOption> SearchScreen(state: NavState, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, noinline onPick: (T) -> Unit) {
-    SearchScreen(state, SearchKinds.of(T::class.java), prefetchDelays, allowDistanceSort) { onPick(it as T) }
+inline fun <reified T : SearchOption> SearchScreen(state: NavState, title: String? = null, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, noinline onPick: (T) -> Unit) {
+    SearchScreen(state, SearchKinds.of(T::class.java), title, prefetchDelays, allowDistanceSort) { onPick(it as T) }
 }
 
 @PublishedApi
 @Composable
-internal fun SearchScreen(state: NavState, kinds: SearchKinds, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, onPick: (SearchOption) -> Unit) {
+internal fun SearchScreen(state: NavState, kinds: SearchKinds, title: String? = null, prefetchDelays: Boolean = false, allowDistanceSort: Boolean = true, onPick: (SearchOption) -> Unit) {
     val context = LocalContext.current
     if (prefetchDelays) {
         LaunchedEffect(Unit) {
@@ -129,7 +129,7 @@ internal fun SearchScreen(state: NavState, kinds: SearchKinds, prefetchDelays: B
         }
     }
 
-    ScreenScaffold(stringResource(R.string.departures), onBack = state.onBack, actions = {
+    ScreenScaffold(title ?: stringResource(R.string.departures), onBack = state.onBack, actions = {
         val vm: SearchViewModel = viewModel()
         val liked by vm.liked
 

@@ -39,9 +39,9 @@ class StorageProvider {
     }
 
     suspend fun <T : AppStorage> get(clazz: Class<T>): T {
-        if (Looper.getMainLooper().isCurrentThread) {
-            throw IllegalStateException("Blocking storage access must not be called from the main thread")
-        }
+//        if (Looper.getMainLooper().isCurrentThread) {
+//            throw IllegalStateException("Blocking storage access must not be called from the main thread")
+//        }
         if (failure != null) {
             throw failure!!
         }
