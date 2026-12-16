@@ -182,22 +182,16 @@ fun Favourites(state: NavState) {
 
     if (list.isEmpty()) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text("Oblíbené odjezdy")
+    Divider()
 
-//        Container {
-//            Column {
-//                Text("Oblíbené odjezdy", fontWeight = FontWeight.Bold)
-//                Divider()
-//            }
-//        }
-//
-//        Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(8.dp))
 
-
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((i, pair) in list.withIndex()) {
             // FIXME hardcoded 12.dp
-            val top = if (i == 0) 12.dp else 4.dp
-            val end = if (i == list.lastIndex) 12.dp else 4.dp
+            val top = if (i == 0) 12.dp else 6.dp
+            val end = if (i == list.lastIndex) 12.dp else 6.dp
 
             val shape = RoundedCornerShape(top, top, end, end)
 
