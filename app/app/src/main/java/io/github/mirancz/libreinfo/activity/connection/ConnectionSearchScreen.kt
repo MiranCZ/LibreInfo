@@ -531,6 +531,8 @@ private fun TimePickerDialog(
     onConfirm: (LocalDateTime, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val vm: ConnectionViewModel = viewModel()
+
     val today = remember { LocalDate.now() }
     val dates = remember { (-1..14).map { today.plusDays(it.toLong()) } }
     val dateLabels = dates.map { dateLabel(it) }
@@ -545,7 +547,7 @@ private fun TimePickerDialog(
     // should probably be `ceilDiv` but then the hour would need to be moved in certain cases
     var minuteIndex by remember { mutableStateOf(initialDateTime.minute / 5) }
 
-    var isArrival by remember { mutableStateOf(false) }
+    var isArrival by remember { mutableStateOf(vm.isArrival) }
 
 
     ConfirmDialog(
