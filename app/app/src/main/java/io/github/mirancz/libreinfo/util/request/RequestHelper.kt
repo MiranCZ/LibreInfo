@@ -51,8 +51,8 @@ object RequestHelper {
 
     @Throws(RequestException::class)
     @JvmStatic
-    fun getLastStaticUpdate(context: Context): Long {
-        return makeRequest<DataInfoResponse>(context, Endpoint.STATIC_GTFS.resolve("info")).lastUpdated
+    fun getDataInfo(context: Context): DataInfoResponse {
+        return makeRequest<DataInfoResponse>(context, Endpoint.STATIC_GTFS.resolve("info"))
     }
 
     @JvmStatic

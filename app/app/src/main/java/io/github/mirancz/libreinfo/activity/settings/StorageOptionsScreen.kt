@@ -22,14 +22,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.mirancz.libreinfo.BuildConfig
 import io.github.mirancz.libreinfo.R
 import io.github.mirancz.libreinfo.nav.NavState
+import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
+import io.github.mirancz.libreinfo.parsing.storage.manager.IdStorage
 import io.github.mirancz.libreinfo.parsing.storage.manager.StorageManager
 import io.github.mirancz.libreinfo.ui.ScreenScaffold
+import io.github.mirancz.libreinfo.ui.components.AsyncContent
 import io.github.mirancz.libreinfo.ui.components.Container
+import io.github.mirancz.libreinfo.ui.components.Divider
 import io.github.mirancz.libreinfo.util.UpdateDownloader
+import io.github.mirancz.libreinfo.util.load.rememberLoad
+import io.github.mirancz.libreinfo.util.request.RequestHelper
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.math.max
@@ -47,23 +54,72 @@ fun StorageOptionsScreen(state: NavState) {
         getDirSize(context.filesDir.toPath(), updateDir, dataDir) +
                 getDirSize(context.noBackupFilesDir.toPath(), updateDir, dataDir)
 
+    val result = rememberLoad() {
+        val storage = AppContainer.storageProvider.getInstance()
+        val serverVersion = RequestHelper.getDataInfo(context).version
+
+        Pair(storage, serverVersion)
+    }
+
     ScreenScaffold(stringResource(R.string.storage_options), onBack = state.onBack) {
-        Container(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Column() {
-                SizeGraph(updateSize, dataSize, other)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = spacedBy(16.dp)) {
+            AsyncContent(result) {
+                val storage = it.first
+                val serverVersion = it.second
 
-                Spacer(Modifier.height(8.dp))
+                DataFreshness(storage, serverVersion)
+            }
 
-                Column(verticalArrangement = spacedBy(4.dp)) {
-                    SizeEntry(stringResource(R.string.storage_data), dataSize, MaterialTheme.colorScheme.primary)
+            SpaceUsage(updateSize, dataSize, other)
+        }
+    }
+}
 
-                    @Suppress("KotlinConstantConditions")
-                    if (BuildConfig.AUTO_UPDATE_ENABLED) {
-                        SizeEntry(stringResource(R.string.storage_autoupdate), updateSize, Color.Cyan)
-                    }
+@Composable
+private fun DataFreshness(storage: IdStorage, serverVersion: Int) {
+    Container() {
+        Column() {
+            Text(stringResource(R.string.transit_data_info), fontWeight = FontWeight.Bold)
+            Divider()
+            Spacer(Modifier.height(8.dp))
 
-                    SizeEntry(stringResource(R.string.storage_other), other, MaterialTheme.colorScheme.onSurfaceVariant)
+            Row {
+                Text(stringResource(R.string.server_data_version) +": ", fontWeight = FontWeight.Medium)
+                Text("$serverVersion")
+            }
+            Row {
+                Text(stringResource(R.string.local_data_version) + ": ", fontWeight = FontWeight.Medium)
+                Text("${storage.version()}")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpaceUsage(updateSize: Long, dataSize: Long, other: Long) {
+    Container() {
+        Column() {
+            SizeGraph(updateSize, dataSize, other)
+
+            Spacer(Modifier.height(8.dp))
+
+            Column(verticalArrangement = spacedBy(4.dp)) {
+                SizeEntry(
+                    stringResource(R.string.storage_data),
+                    dataSize,
+                    MaterialTheme.colorScheme.primary
+                )
+
+                @Suppress("KotlinConstantConditions")
+                if (BuildConfig.AUTO_UPDATE_ENABLED) {
+                    SizeEntry(stringResource(R.string.storage_autoupdate), updateSize, Color.Cyan)
                 }
+
+                SizeEntry(
+                    stringResource(R.string.storage_other),
+                    other,
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

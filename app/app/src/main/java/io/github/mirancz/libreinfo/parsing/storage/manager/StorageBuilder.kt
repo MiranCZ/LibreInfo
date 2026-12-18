@@ -37,6 +37,10 @@ class StorageBuilder(val context: Context, val consumer: ((AppStorage) -> Unit)?
             consumer?.invoke(instance)
         }
 
+        val versionInfo = manager.useVersionInfo {
+            it.readInt()
+        }
+
         val stopStorage = manager.useStops {
             StopStorage.parse(it)
         }
@@ -72,6 +76,7 @@ class StorageBuilder(val context: Context, val consumer: ((AppStorage) -> Unit)?
         AppLog.d("Initialized in " + (System.currentTimeMillis() - ms) + "ms")
 
         return IdStorage(
+            versionInfo,
             lineStorage,
             stopStorage,
             postStorage,

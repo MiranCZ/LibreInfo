@@ -5,8 +5,11 @@ import static io.github.mirancz.libreinfo.util.StorageFile.*;
 import android.content.Context;
 import android.os.Looper;
 
+import com.google.gson.JsonObject;
+
 import io.github.mirancz.libreinfo.codec.TransitDataCodec;
 import io.github.mirancz.libreinfo.codec.util.AppInputStream;
+import io.github.mirancz.libreinfo.codec.util.CheckedOutputStream;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import io.github.mirancz.libreinfo.exception.AppError;
@@ -85,7 +88,7 @@ public class StorageManager {
 
     private void initInternal() throws AppException {
         try {
-            serverUpdateTime = RequestHelper.getLastStaticUpdate(context);
+            serverUpdateTime = RequestHelper.getDataInfo(context).getLastUpdated();
         } catch (AppException e) {
             AppLog.w("failed to get static update timestamp, using cached data", e);
         }
@@ -136,7 +139,7 @@ public class StorageManager {
             deleteLegacyFiles();
 
             // no catching, if update fails worker should know
-            serverUpdateTime = RequestHelper.getLastStaticUpdate(context);
+            serverUpdateTime = RequestHelper.getDataInfo(context).getLastUpdated();
 
             DataCachedState state = getDataState();
 
@@ -243,7 +246,7 @@ public class StorageManager {
         AppLog.d("Inflating data...");
 
         try {
-            TransitDataCodec.readSections(getCachedPath("data"), section -> {
+            int version = TransitDataCodec.readSections(getCachedPath("data"), section -> {
                 String name = section.name();
                 String tmpName = name + ".tmp";
 
@@ -301,9 +304,19 @@ public class StorageManager {
 
                 AppLog.d("Extracted "+name + " in "+(System.currentTimeMillis()-ms)+"ms");
             });
+
+            Path versionPath = getCachedPath("version_info");
+            try (CheckedOutputStream os = new CheckedOutputStream(Files.newOutputStream(versionPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
+               os.writeInt(version);
+            }
+
         } catch (IOException e) {
             throw AppException.dataLoad(e);
         }
+    }
+
+    public <E> E useVersionInfo(DataUser<AppInputStream, E> dataUser) throws AppException {
+        return useCache(dataUser, VERSION_INFO);
     }
 
     public <E> E useApi(DataUser<AppInputStream, E> dataUser) throws AppException {

@@ -9,7 +9,7 @@ import io.github.mirancz.libreinfo.parsing.storage.RouteStopStorage;
 import io.github.mirancz.libreinfo.parsing.storage.StopStorage;
 import io.github.mirancz.libreinfo.parsing.storage.TripStorage;
 
-public record IdStorage(LineStorage lineStorage, StopStorage stopStorage, PostStorage postStorage,
+public record IdStorage(int version, LineStorage lineStorage, StopStorage stopStorage, PostStorage postStorage,
                         TripStorage tripStorage, RouteStopStorage routeStopStorage,
                         CalendarStorage calendarStorage, ApiStorage apiStorage
 ) implements AppStorage {

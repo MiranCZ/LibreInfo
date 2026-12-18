@@ -134,4 +134,7 @@
     <string name="my_location">Moje poloha</string>
     <string name="stop">Zastávka</string>
     <string name="connection">Spojení</string>
+    <string name="transit_data_info">Aktuálnost jízdních řádů</string>
+    <string name="server_data_version">Aktuální verze</string>
+    <string name="local_data_version">Stažená verze</string>
 </resources>
