@@ -95,8 +95,6 @@ fun LocationSettingsScreen(state: NavState) {
     ScreenScaffold(stringResource(R.string.location), onBack = state.onBack) {
 
         Column {
-            println("SETTING UP A COLUMN $locationEnabled")
-
             if (!locationEnabled) {
                 AllowLocationCard(
                     R.string.allow_location_text,

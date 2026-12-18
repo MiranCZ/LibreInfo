@@ -261,8 +261,6 @@ object RequestHelper {
         deserializer: DeserializationStrategy<T>
     ): T {
 
-        println("REQUESTING $endpoint")
-
         try {
             readUrl(context, endpoint).use { stream ->
                 val output = String(IOUtil.readAllBytes(stream), StandardCharsets.UTF_8)
