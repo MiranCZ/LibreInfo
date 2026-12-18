@@ -15,6 +15,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -56,13 +57,15 @@ public class Parser {
         Path info = OUTPUT_DIR.resolve("info");
         Path infoTmp = info.resolveSibling(info.getFileName() + ".tmp");
 
-        TransitDataCodec.write(outputTmp, streamCreator -> {
+        int version = Integer.parseInt(new SimpleDateFormat("yyMMddHH").format(new Date()));
+
+        TransitDataCodec.write(outputTmp, version, streamCreator -> {
             for (Writer writer : writers) {
                 writer.write(data, streamCreator);
             }
         });
 
-        TransitDataCodec.writeInfo(infoTmp, Files.size(outputTmp));
+        TransitDataCodec.writeInfo(infoTmp, Files.size(outputTmp), version);
 
         Files.move(mappedTmp, mapped, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         Files.move(outputTmp, output, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

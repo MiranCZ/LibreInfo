@@ -24,7 +24,7 @@ public class TransitDataCodec {
     private static final long MAGIC = 0xF5444A4D0D0A1A00L;
     private static final int DATA_VERSION = 1;
 
-    public static void write(Path path, Consumer<StreamCreator> onWrite) throws IOException {
+    public static void write(Path path, int version, Consumer<StreamCreator> onWrite) throws IOException {
         CompressionStats stats = new CompressionStats();
 
         var options = new LZMA2Options();
@@ -48,7 +48,7 @@ public class TransitDataCodec {
                 return os;
             };
 
-            writeHeader(output);
+            writeHeader(output, version);
 
             onWrite.accept(outputProvider);
 
@@ -61,17 +61,18 @@ public class TransitDataCodec {
         }
     }
 
-    public static void writeInfo(Path path, long dataSize) throws IOException {
+    public static void writeInfo(Path path, long dataSize, int version) throws IOException {
         // FIXME ideally rework this
         var obj = new JsonObject();
         obj.addProperty("byteSize", dataSize);
         obj.addProperty("dataVersion", DATA_VERSION);
         obj.addProperty("lastUpdated", System.currentTimeMillis());
+        obj.addProperty("version", version);
 
         Files.writeString(path, obj.toString());
     }
 
-    public static void readSections(Path path, ThrowingConsumer<TDSection, IOException> sectionConsumer) throws IOException {
+    public static int readSections(Path path, ThrowingConsumer<TDSection, IOException> sectionConsumer) throws IOException {
         try (var is = new AppInputStream(new XZInputStream(new BufferedInputStream(Files.newInputStream(path))))) {
             long magic = is.readLong();
 
@@ -94,17 +95,17 @@ public class TransitDataCodec {
                 // passing the whole InputStream is not ideal, but also allows some nice things
                 sectionConsumer.accept(new TDSection(name, size, is));
             }
+
+            return date;
         }
     }
 
-    private static void writeHeader(CheckedOutputStream os) throws IOException {
+    private static void writeHeader(CheckedOutputStream os, int version) throws IOException {
         os.writeLong(MAGIC);
 
         os.writeInt(DATA_VERSION);
 
-        int date = Integer.parseInt(new SimpleDateFormat("yyMMddHH").format(new Date()));
-
-        os.writeInt(date);
+        os.writeInt(version);
     }
 
     private static CheckedOutputStream getWrappedDataOutputStream(String s, CheckedOutputStream output, CompressionStats stats, XZOutputStream compressed) {
