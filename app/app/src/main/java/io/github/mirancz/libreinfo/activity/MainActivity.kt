@@ -73,6 +73,8 @@ import io.github.mirancz.libreinfo.activity.connection.ConnectionSearchScreen
 import io.github.mirancz.libreinfo.activity.connection.ConnectionsResultScreen
 import io.github.mirancz.libreinfo.activity.devtest.DeparturePerformanceActivity
 import io.github.mirancz.libreinfo.activity.devtest.LineListScreen
+import io.github.mirancz.libreinfo.activity.onboarding.OnboardingScreen
+import io.github.mirancz.libreinfo.activity.onboarding.OnboardingSection
 import io.github.mirancz.libreinfo.activity.settings.departure.DeparturesThemingSettingsScreen
 import io.github.mirancz.libreinfo.activity.settings.DevSettingsScreen
 import io.github.mirancz.libreinfo.activity.settings.LocationSettingsScreen
@@ -87,6 +89,7 @@ import io.github.mirancz.libreinfo.nav.NavResults
 import io.github.mirancz.libreinfo.nav.NavRoute
 import io.github.mirancz.libreinfo.nav.NavState
 import io.github.mirancz.libreinfo.parsing.storage.manager.AppContainer
+import io.github.mirancz.libreinfo.settings.AppSettings
 import io.github.mirancz.libreinfo.ui.AppRoot
 import io.github.mirancz.libreinfo.ui.NavigationScreenScaffold
 import io.github.mirancz.libreinfo.ui.components.AppButton
@@ -192,12 +195,21 @@ fun AppNavHost(intent: Intent) {
     val activity = LocalActivity.current as ComponentActivity
 
     val route = intent.getRouteOrNull()
+    val showOnboarding = remember { !AppSettings.Onboarding.finishedFirst || (AppSettings.Onboarding.showUpdates && OnboardingSection.pending().isNotEmpty()) }
+
     val backStack = rememberSerializable(serializer = NavBackStackSerializer(NavRoute.serializer())) {
+        if (route == null) {
+            if (showOnboarding) return@rememberSerializable NavBackStack(NavRoute.Onboarding)
+
+            return@rememberSerializable NavBackStack(NavRoute.Home)
+        }
+
         val stack: NavBackStack<NavRoute> = NavBackStack(NavRoute.Home)
-        if (route != null) stack.add(route)
+        stack.add(route)
 
         stack
     }
+
 
     var backgroundedAt by rememberSaveable { mutableLongStateOf(0L) }
 
@@ -223,7 +235,9 @@ fun AppNavHost(intent: Intent) {
         val away = System.currentTimeMillis() - backgroundedAt
         if (backgroundedAt != 0L && away > 30.minutes.inWholeMilliseconds) {
             backStack.clear()
-            backStack.add(NavRoute.Home)
+
+            if (showOnboarding) backStack.add(NavRoute.Onboarding)
+            else backStack.add(NavRoute.Home)
         }
         backgroundedAt = 0L
     }
@@ -259,9 +273,15 @@ fun AppNavHost(intent: Intent) {
     // the exit animation is playing
     fun stateFor(route: NavRoute): NavState {
         val onBack = {
-            if (backStack.size > 1 && backStack.last() === route) backStack.removeAt(
-                backStack.lastIndex
-            )
+            if (backStack.size > 1 && backStack.last() === route) {
+                backStack.removeAt(backStack.lastIndex)
+            } else if (backStack.isEmpty()) {
+                backStack.add(NavRoute.Home)
+            } else if (route == NavRoute.Onboarding) {
+                backStack.clear()
+                backStack.add(NavRoute.Home)
+            }
+            Unit
         }
 
         return NavState(
@@ -288,6 +308,7 @@ fun AppNavHost(intent: Intent) {
             predictivePopTransitionSpec = { popTransition },
             entryProvider = entryProvider {
                 entry<NavRoute.Home> { HomeScreen(onNavigate = stateFor(it).onNavigate) }
+                entry<NavRoute.Onboarding> { OnboardingScreen(stateFor(it)) }
 
                 entry<NavRoute.Settings> { SettingsScreen(stateFor(it)) }
                 entry<NavRoute.ConnectionSearch> { ConnectionSearchScreen(stateFor(it)) }
@@ -357,22 +378,11 @@ fun UpdateOverlay(modifier: Modifier = Modifier) {
     var updateReady by rememberSaveable { mutableStateOf(false) }
     var dismissed by rememberSaveable { mutableStateOf(false) }
     var showRationale by rememberSaveable { mutableStateOf(false) }
-    var showUpdatePrompt by rememberSaveable { mutableStateOf(!AppUpdater.isFirstRunPromptShown()) }
 
     LaunchedEffect(Unit) {
         updateReady = withContext(Dispatchers.IO) {
             UpdateHelper.isUpdateDownloaded(context)
         }
-    }
-
-    if (showUpdatePrompt) {
-        AutoUpdatePromptDialog(
-            onChoice = { enabled ->
-                AppUpdater.markFirstRunPromptShown()
-                AppUpdater.setAutoUpdateEnabled(context, enabled)
-                showUpdatePrompt = false
-            }
-        )
     }
 
     // Returning from the "install unknown apps" settings screen; if the user granted it continue straight into the installation they originally asked for
@@ -476,19 +486,6 @@ private fun UpdateBanner(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AutoUpdatePromptDialog(onChoice: (Boolean) -> Unit) {
-    ConfirmDialog(
-        stringResource(R.string.update_prompt_title),
-        stringResource(R.string.update_prompt_decline),
-        stringResource(R.string.update_prompt_enable),
-        { onChoice(false) },
-        { onChoice(true) }
-    ) {
-        Text(stringResource(R.string.update_prompt_message))
     }
 }
 

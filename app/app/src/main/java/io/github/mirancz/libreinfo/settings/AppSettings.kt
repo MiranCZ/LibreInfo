@@ -8,6 +8,16 @@ import kotlin.reflect.KProperty
 
 object AppSettings {
 
+    object Onboarding {
+        var finishedFirst by boolPref("onboarding_finished", false)
+        var showUpdates by boolPref(
+            "show_onboarding_updates",
+            true
+        )
+
+        var finishedSections by stringListPref("finished_onboarding_sections", emptyList())
+    }
+
     object Location {
         var distanceSort by boolPref("sort_stops_by_distance", false)
         var locationPermissionsRequested by boolPref("location_permissions_requested", false)
@@ -33,10 +43,10 @@ object AppSettings {
         var autoUpdateEnabled by boolPref("app_auto_update_enabled", false)
 
         @get:JvmStatic @set:JvmStatic
-        var updateLastCheck by longPref("app_update_last_check", 0L)
+        var checkUpdates by boolPref("app_check_updates", true)
 
         @get:JvmStatic @set:JvmStatic
-        var updatePromptShown by boolPref("app_update_prompt_shown", false)
+        var updateLastCheck by longPref("app_update_last_check", 0L)
     }
 
     /**
@@ -88,6 +98,9 @@ private fun longPref(key: String, default: Long): ReadWriteProperty<Any?, Long> 
 
 private fun intListPref(key: String, default: List<Int>): ReadWriteProperty<Any?, List<Int>> =
     Pref({ it.getIntList(key, default) }, { h, v -> h.putIntList(key, v) })
+
+private fun stringListPref(key: String, default: List<String>): ReadWriteProperty<Any?, List<String>> =
+    Pref({ it.getStringList(key, default) }, { h, v -> h.putStringList(key, v) })
 
 private fun <T : Enum<T>> enumPref(key: String, clazz: Class<T>, default: T): ReadWriteProperty<Any?, T> =
     Pref({ it.getEnum(key, clazz, default) }, { h, v -> h.putEnum(key, v) })

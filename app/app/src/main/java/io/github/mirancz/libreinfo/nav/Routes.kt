@@ -14,6 +14,9 @@ import kotlinx.serialization.Serializable
 sealed interface NavRoute : NavKey {
 
     @Serializable
+    data object Onboarding : NavRoute
+
+    @Serializable
     data object Home : NavRoute
 
     /**

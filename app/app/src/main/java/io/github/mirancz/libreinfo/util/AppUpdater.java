@@ -45,14 +45,6 @@ public class AppUpdater {
         AppSettings.Updates.setUpdateLastCheck(System.currentTimeMillis());
     }
 
-    public static boolean isFirstRunPromptShown() {
-        return AppSettings.Updates.getUpdatePromptShown();
-    }
-
-    public static void markFirstRunPromptShown() {
-        AppSettings.Updates.setUpdatePromptShown(true);
-    }
-
     public static void schedulePeriodic(Context context) {
         if (!BuildConfig.AUTO_UPDATE_ENABLED) return;
 

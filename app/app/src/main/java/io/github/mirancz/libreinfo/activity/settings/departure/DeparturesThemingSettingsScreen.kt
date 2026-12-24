@@ -224,7 +224,7 @@ data class PreviewEntry(
 
 
 @Composable
-private fun SettingToggleRow(
+fun SettingToggleRow(
     label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit
 ) {
     Row(

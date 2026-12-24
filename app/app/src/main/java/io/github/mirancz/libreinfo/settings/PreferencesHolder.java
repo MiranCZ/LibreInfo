@@ -118,6 +118,17 @@ public class PreferencesHolder {
         return new Gson().fromJson(json.get(), type);
     }
 
+    public List<String> getStringList(String key, List<String> defaultValue) {
+        var json = getString(key);
+
+        if (json.isEmpty()) {
+            return defaultValue;
+        }
+
+        Type type = new TypeToken<List<String>>(){}.getType();
+        return new Gson().fromJson(json.get(), type);
+    }
+
     public PreferencesHolder putBoolean(int key, boolean value) {
         return putBoolean(key+"", value);
     }
@@ -153,6 +164,11 @@ public class PreferencesHolder {
     }
 
     public PreferencesHolder putIntList(String key, List<Integer> list) {
+        var json = new Gson().toJson(list);
+        return putString(key, json);
+    }
+
+    public PreferencesHolder putStringList(String key, List<String> list) {
         var json = new Gson().toJson(list);
         return putString(key, json);
     }

@@ -2,6 +2,7 @@
     <string name="TODO">Neimplementováno!!</string>
     <string name="app_name">LibreInfo</string>
     <string name="departures">Aktuální odjezdy</string>
+    <string name="onboarding">Průvodce</string>
     <string name="shortcuts">Zkratky</string>
     <string name="shortcut_selection">Výběr zkratky</string>
     <string name="stop_selection">Výběr zastávky</string>
@@ -137,4 +138,23 @@
     <string name="transit_data_info">Aktuálnost jízdních řádů</string>
     <string name="server_data_version">Aktuální verze</string>
     <string name="local_data_version">Stažená verze</string>
+    <string name="onboarding_welcome_title">Neoficiální aplikace</string>
+    <string name="onboarding_welcome_text">Aktuální odjezdy, hledání spojení, poloha vozidel i změny v dopravě pro celý IDS JMK.\n\nAplikace je zcela zdarma, bez reklam a open-source (pod GPL v3).</string>
+    <string name="onboarding_welcome_discord">Stavte se na našem %1$s pro aktuální informace a novinky.</string>
+    <string name="onboarding_welcome_discord_link">Discord serveru</string>
+    <string name="onboarding_updates_title">Zůstaňte v obraze</string>
+    <string name="onboarding_updates_text">Nepřehlédněte nové funkce aplikace!</string>
+    <string name="onboarding_updates_text_manual">Po aktualizaci vám krátce ukážeme, co v aplikaci přibylo.</string>
+    <string name="onboarding_news_switch">Ukazovat novinky po aktualizaci</string>
+    <string name="onboarding_location_title">Nejen zastávky po ruce</string>
+    <string name="onboarding_location_text">Ale jde to i bez polohy ;)</string>
+    <string name="onboarding_departures_title">Odjezdy jak je již znáte</string>
+    <string name="onboarding_departures_text">Tentokrát navíc i offline!</string>
+    <string name="onboarding_finish_title">Máte hotovo!</string>
+    <string name="onboarding_finish_text">Cokoliv můžete později změnit v nastavení aplikace.</string>
+    <string name="onboarding_next">Další</string>
+    <string name="onboarding_finish">Dokončit</string>
+    <string name="onboarding_skip">Přeskočit</string>
+    <string name="onboarding_check_updates">Informovat o nových verzích</string>
+    <string name="onboarding_show_updates">Zobrazit tuto obrazovku pro nové funkce</string>
 </resources>
